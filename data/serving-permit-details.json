@@ -280,13 +280,6 @@
     "allmanheten": true
   },
   {
-    "registerId": "2675",
-    "name": "Bar[r]",
-    "address": "Södra Förstadsgatan 59",
-    "uteservering": true,
-    "allmanheten": true
-  },
-  {
     "registerId": "2747",
     "name": "Barbaren",
     "address": "Amiralsgatan 47",
@@ -987,6 +980,20 @@
     "allmanheten": true
   },
   {
+    "registerId": "1122",
+    "name": "Fatet",
+    "address": "Södra Förstadsgatan 3",
+    "uteservering": true,
+    "allmanheten": true
+  },
+  {
+    "registerId": "1585",
+    "name": "Fengsson dumpling house",
+    "address": "Limhamnsvägen 117",
+    "uteservering": true,
+    "allmanheten": true
+  },
+  {
     "registerId": "2620",
     "name": "FIR",
     "address": "Karlshamnsgatan 5",
@@ -1298,6 +1305,13 @@
     "registerId": "1438",
     "name": "Hipp",
     "address": "Kalendegatan  12 B",
+    "uteservering": true,
+    "allmanheten": true
+  },
+  {
+    "registerId": "2766",
+    "name": "Hjemme",
+    "address": "Tessins väg 9",
     "uteservering": true,
     "allmanheten": true
   },
@@ -2576,6 +2590,13 @@
     "allmanheten": true
   },
   {
+    "registerId": "2774",
+    "name": "Piazza Malmö AB",
+    "address": "Hamngatan 4",
+    "uteservering": true,
+    "allmanheten": true
+  },
+  {
     "registerId": "74",
     "name": "Piccolo Mondo",
     "address": "Lilla Torg 2",
@@ -2884,13 +2905,6 @@
     "allmanheten": true
   },
   {
-    "registerId": "198",
-    "name": "Ristorante & Pizzeria Pappagallo",
-    "address": "Fågelbacksgatan   6E",
-    "uteservering": true,
-    "allmanheten": true
-  },
-  {
     "registerId": "1422",
     "name": "Rockbiljard Malmö",
     "address": "Monbijougatan  17",
@@ -2898,16 +2912,16 @@
     "allmanheten": true
   },
   {
-    "registerId": "1600",
+    "registerId": "1344",
     "name": "Romelebygdens Catering",
-    "address": "Rävstadsvägen  61-10",
+    "address": "Truckvägen  30",
     "uteservering": false,
     "allmanheten": false
   },
   {
-    "registerId": "1344",
+    "registerId": "1600",
     "name": "Romelebygdens Catering",
-    "address": "Truckvägen  30",
+    "address": "Rävstadsvägen  61-10",
     "uteservering": false,
     "allmanheten": false
   },
@@ -3367,6 +3381,13 @@
     "allmanheten": true
   },
   {
+    "registerId": "2746",
+    "name": "Sushi Yama Glasvasen",
+    "address": "Carlsgatan 3",
+    "uteservering": true,
+    "allmanheten": true
+  },
+  {
     "registerId": "2633",
     "name": "Sushi Yama Hansa",
     "address": "Stad Hamburg   7",
@@ -3486,13 +3507,6 @@
     "allmanheten": true
   },
   {
-    "registerId": "253",
-    "name": "Texas Longhorn 1",
-    "address": "Kanalgatan 5",
-    "uteservering": true,
-    "allmanheten": true
-  },
-  {
     "registerId": "795",
     "name": "Thap Thim Thai Isaan Rest",
     "address": "Västergatan 9",
@@ -3510,13 +3524,6 @@
     "registerId": "2614",
     "name": "The Garden/Hyllie Terass",
     "address": "Pulpetgatan  20",
-    "uteservering": false,
-    "allmanheten": true
-  },
-  {
-    "registerId": "2711",
-    "name": "The Gem",
-    "address": "Hyllie Boulevard 19",
     "uteservering": false,
     "allmanheten": true
   },
@@ -3694,13 +3701,6 @@
     "address": "Plockbandsgatan 4",
     "uteservering": false,
     "allmanheten": false
-  },
-  {
-    "registerId": "1122",
-    "name": "Urban Turban Walking Street",
-    "address": "Södra Förstadsgatan 3",
-    "uteservering": true,
-    "allmanheten": true
   },
   {
     "registerId": "1364",

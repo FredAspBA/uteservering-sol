@@ -741,24 +741,6 @@
     "resolvesUnknownAlcohol": false
   },
   {
-    "registerId": "2675",
-    "name": "Bar[r]",
-    "address": "Södra Förstadsgatan 59",
-    "sprit": true,
-    "vin": true,
-    "starkol": true,
-    "aja": false,
-    "alp": false,
-    "servingTimes": [
-      "11:00—22:00",
-      "11:00—22:00"
-    ],
-    "hasAlcoholPermit": true,
-    "matchedOsmId": "node/13476232701",
-    "matchConfidence": "strong",
-    "resolvesUnknownAlcohol": false
-  },
-  {
     "registerId": "2747",
     "name": "Barbaren",
     "address": "Amiralsgatan 47",
@@ -2589,6 +2571,43 @@
     "resolvesUnknownAlcohol": false
   },
   {
+    "registerId": "1122",
+    "name": "Fatet",
+    "address": "Södra Förstadsgatan 3",
+    "sprit": true,
+    "vin": true,
+    "starkol": true,
+    "aja": true,
+    "alp": false,
+    "servingTimes": [
+      "11:00—01:00",
+      "11:00—23:00"
+    ],
+    "hasAlcoholPermit": true,
+    "matchedOsmId": null,
+    "matchConfidence": null,
+    "resolvesUnknownAlcohol": false
+  },
+  {
+    "registerId": "1585",
+    "name": "Fengsson dumpling house",
+    "address": "Limhamnsvägen 117",
+    "sprit": true,
+    "vin": true,
+    "starkol": true,
+    "aja": true,
+    "alp": true,
+    "servingTimes": [
+      "11:00—01:00",
+      "11:00—23:00",
+      "11:00—01:00"
+    ],
+    "hasAlcoholPermit": true,
+    "matchedOsmId": null,
+    "matchConfidence": null,
+    "resolvesUnknownAlcohol": false
+  },
+  {
     "registerId": "2620",
     "name": "FIR",
     "address": "Karlshamnsgatan 5",
@@ -2677,9 +2696,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": "node/7064616279",
-    "matchConfidence": "strong",
-    "resolvesUnknownAlcohol": true
+    "matchedOsmId": null,
+    "matchConfidence": null,
+    "resolvesUnknownAlcohol": false
   },
   {
     "registerId": "2767",
@@ -3414,6 +3433,26 @@
     "resolvesUnknownAlcohol": false
   },
   {
+    "registerId": "2766",
+    "name": "Hjemme",
+    "address": "Tessins väg 9",
+    "sprit": true,
+    "vin": true,
+    "starkol": true,
+    "aja": true,
+    "alp": false,
+    "servingTimes": [
+      "10:00—18:00",
+      "10:00—16:00",
+      "10:00—18:00",
+      "10:00—16:00"
+    ],
+    "hasAlcoholPermit": true,
+    "matchedOsmId": null,
+    "matchConfidence": null,
+    "resolvesUnknownAlcohol": false
+  },
+  {
     "registerId": "1437",
     "name": "Hollandia",
     "address": "Södra Förstadsgatan   8",
@@ -3744,8 +3783,10 @@
     "aja": true,
     "alp": false,
     "servingTimes": [
-      "11:00—23:00",
-      "11:00—23:00"
+      "11:00—00:00",
+      "11:00—00:00",
+      "11:00—01:00",
+      "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
     "matchedOsmId": null,
@@ -6547,9 +6588,9 @@
       "11:30—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": "node/3986086964",
-    "matchConfidence": "weak",
-    "resolvesUnknownAlcohol": true
+    "matchedOsmId": null,
+    "matchConfidence": null,
+    "resolvesUnknownAlcohol": false
   },
   {
     "registerId": "1430",
@@ -6790,6 +6831,26 @@
     "matchedOsmId": "node/1309359393",
     "matchConfidence": "strong",
     "resolvesUnknownAlcohol": true
+  },
+  {
+    "registerId": "2774",
+    "name": "Piazza Malmö AB",
+    "address": "Hamngatan 4",
+    "sprit": true,
+    "vin": true,
+    "starkol": true,
+    "aja": true,
+    "alp": false,
+    "servingTimes": [
+      "12:00—01:00",
+      "12:00—01:00",
+      "12:00—23:00",
+      "23:00—01:00"
+    ],
+    "hasAlcoholPermit": true,
+    "matchedOsmId": null,
+    "matchConfidence": null,
+    "resolvesUnknownAlcohol": false
   },
   {
     "registerId": "74",
@@ -7597,43 +7658,9 @@
     "resolvesUnknownAlcohol": false
   },
   {
-    "registerId": "198",
-    "name": "Ristorante & Pizzeria Pappagallo",
-    "address": "Fågelbacksgatan   6E",
-    "sprit": true,
-    "vin": true,
-    "starkol": true,
-    "aja": true,
-    "alp": false,
-    "servingTimes": [
-      "11:00—01:00"
-    ],
-    "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
-  },
-  {
     "registerId": "1422",
     "name": "Rockbiljard Malmö",
     "address": "Monbijougatan  17",
-    "sprit": true,
-    "vin": true,
-    "starkol": true,
-    "aja": true,
-    "alp": false,
-    "servingTimes": [
-      "11:00—01:00"
-    ],
-    "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
-  },
-  {
-    "registerId": "1600",
-    "name": "Romelebygdens Catering",
-    "address": "Rävstadsvägen  61-10",
     "sprit": true,
     "vin": true,
     "starkol": true,
@@ -7658,6 +7685,23 @@
     "alp": false,
     "servingTimes": [
       "12:00—24:00"
+    ],
+    "hasAlcoholPermit": true,
+    "matchedOsmId": null,
+    "matchConfidence": null,
+    "resolvesUnknownAlcohol": false
+  },
+  {
+    "registerId": "1600",
+    "name": "Romelebygdens Catering",
+    "address": "Rävstadsvägen  61-10",
+    "sprit": true,
+    "vin": true,
+    "starkol": true,
+    "aja": true,
+    "alp": false,
+    "servingTimes": [
+      "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
     "matchedOsmId": null,
@@ -8857,6 +8901,24 @@
     "resolvesUnknownAlcohol": false
   },
   {
+    "registerId": "2746",
+    "name": "Sushi Yama Glasvasen",
+    "address": "Carlsgatan 3",
+    "sprit": true,
+    "vin": true,
+    "starkol": true,
+    "aja": true,
+    "alp": false,
+    "servingTimes": [
+      "11:00—23:00",
+      "11:00—23:00"
+    ],
+    "hasAlcoholPermit": true,
+    "matchedOsmId": null,
+    "matchConfidence": null,
+    "resolvesUnknownAlcohol": false
+  },
+  {
     "registerId": "2633",
     "name": "Sushi Yama Hansa",
     "address": "Stad Hamburg   7",
@@ -9160,25 +9222,6 @@
     "resolvesUnknownAlcohol": false
   },
   {
-    "registerId": "253",
-    "name": "Texas Longhorn 1",
-    "address": "Kanalgatan 5",
-    "sprit": true,
-    "vin": true,
-    "starkol": true,
-    "aja": true,
-    "alp": true,
-    "servingTimes": [
-      "11:00—01:00",
-      "11:00—01:00",
-      "11:00—23:00"
-    ],
-    "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
-  },
-  {
     "registerId": "795",
     "name": "Thap Thim Thai Isaan Rest",
     "address": "Västergatan 9",
@@ -9227,23 +9270,6 @@
     "servingTimes": [
       "11:00—23:00",
       "12:00—23:00"
-    ],
-    "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
-  },
-  {
-    "registerId": "2711",
-    "name": "The Gem",
-    "address": "Hyllie Boulevard 19",
-    "sprit": false,
-    "vin": true,
-    "starkol": true,
-    "aja": true,
-    "alp": true,
-    "servingTimes": [
-      "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
     "matchedOsmId": null,
@@ -9426,7 +9452,7 @@
     "aja": true,
     "alp": false,
     "servingTimes": [
-      "11:00—01:00",
+      "11:00—03:00",
       "11:00—01:00",
       "11:00—23:00"
     ],
@@ -9481,8 +9507,7 @@
     "aja": true,
     "alp": true,
     "servingTimes": [
-      "11:00—21:00",
-      "11:00—22:00",
+      "11:00—23:00",
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
@@ -9668,9 +9693,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/14338020603",
+    "matchConfidence": "strong",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1266",
@@ -9700,24 +9725,6 @@
     "alp": false,
     "servingTimes": [
       "11:00—01:00"
-    ],
-    "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
-  },
-  {
-    "registerId": "1122",
-    "name": "Urban Turban Walking Street",
-    "address": "Södra Förstadsgatan 3",
-    "sprit": true,
-    "vin": true,
-    "starkol": true,
-    "aja": true,
-    "alp": false,
-    "servingTimes": [
-      "11:00—01:00",
-      "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
     "matchedOsmId": null,

@@ -1931,6 +1931,10 @@
     "uteservering": true,
     "allmanheten": true
   },
+  "1585": {
+    "uteservering": true,
+    "allmanheten": true
+  },
   "1587": {
     "uteservering": false,
     "allmanheten": true
@@ -2223,6 +2227,10 @@
     "uteservering": true,
     "allmanheten": true
   },
+  "2746": {
+    "uteservering": true,
+    "allmanheten": true
+  },
   "2747": {
     "uteservering": false,
     "allmanheten": true
@@ -2251,7 +2259,15 @@
     "uteservering": false,
     "allmanheten": true
   },
+  "2766": {
+    "uteservering": true,
+    "allmanheten": true
+  },
   "2767": {
+    "uteservering": true,
+    "allmanheten": true
+  },
+  "2774": {
     "uteservering": true,
     "allmanheten": true
   },

@@ -1191,6 +1191,42 @@
     },
     {
       "type": "Feature",
+      "id": "malmo-register/1122",
+      "properties": {
+        "name": "Fatet",
+        "alcohol": "yes",
+        "verified": false,
+        "registerId": "1122",
+        "registerAddress": "Södra Förstadsgatan 3"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          13.0007591,
+          55.6004322
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "malmo-register/1585",
+      "properties": {
+        "name": "Fengsson dumpling house",
+        "alcohol": "yes",
+        "verified": false,
+        "registerId": "1585",
+        "registerAddress": "Limhamnsvägen 117"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          12.9369563,
+          55.5880829
+        ]
+      }
+    },
+    {
+      "type": "Feature",
       "id": "malmo-register/73",
       "properties": {
         "name": "First Camp Malmö",
@@ -1222,6 +1258,24 @@
         "coordinates": [
           12.9871596,
           55.6169654
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "malmo-register/1567",
+      "properties": {
+        "name": "Flax",
+        "alcohol": "yes",
+        "verified": false,
+        "registerId": "1567",
+        "registerAddress": "Sölvesborgsgatan 10"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          13.017276,
+          55.5927433
         ]
       }
     },
@@ -1672,6 +1726,24 @@
         "coordinates": [
           13.0030086,
           55.6055035
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "malmo-register/2766",
+      "properties": {
+        "name": "Hjemme",
+        "alcohol": "yes",
+        "verified": false,
+        "registerId": "2766",
+        "registerAddress": "Tessins väg 9"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          12.9765559,
+          55.6015168
         ]
       }
     },
@@ -3009,6 +3081,24 @@
     },
     {
       "type": "Feature",
+      "id": "malmo-register/1416",
+      "properties": {
+        "name": "Osteria Amore",
+        "alcohol": "yes",
+        "verified": false,
+        "registerId": "1416",
+        "registerAddress": "Södra vallgatan 5"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          12.9999951,
+          55.6013421
+        ]
+      }
+    },
+    {
+      "type": "Feature",
       "id": "malmo-register/1430",
       "properties": {
         "name": "Osteria Di´La",
@@ -3076,6 +3166,24 @@
         "coordinates": [
           13.0095678,
           55.6046321
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "malmo-register/2774",
+      "properties": {
+        "name": "Piazza Malmö AB",
+        "alcohol": "yes",
+        "verified": false,
+        "registerId": "2774",
+        "registerAddress": "Hamngatan 4"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          13.0001261,
+          55.6071256
         ]
       }
     },
@@ -3436,24 +3544,6 @@
         "coordinates": [
           12.9301391,
           55.5859006
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "id": "malmo-register/198",
-      "properties": {
-        "name": "Ristorante & Pizzeria Pappagallo",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "198",
-        "registerAddress": "Fågelbacksgatan   6E"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          12.9879623,
-          55.5968915
         ]
       }
     },
@@ -3999,6 +4089,24 @@
     },
     {
       "type": "Feature",
+      "id": "malmo-register/2746",
+      "properties": {
+        "name": "Sushi Yama Glasvasen",
+        "alcohol": "yes",
+        "verified": false,
+        "registerId": "2746",
+        "registerAddress": "Carlsgatan 3"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          13.0022401,
+          55.6107378
+        ]
+      }
+    },
+    {
+      "type": "Feature",
       "id": "malmo-register/1045",
       "properties": {
         "name": "Sushi Yama Malmö Mobilia",
@@ -4048,24 +4156,6 @@
         "coordinates": [
           13.097586,
           55.5403916
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "id": "malmo-register/253",
-      "properties": {
-        "name": "Texas Longhorn 1",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "253",
-        "registerAddress": "Kanalgatan 5"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          13.0035325,
-          55.6004746
         ]
       }
     },
@@ -4300,24 +4390,6 @@
         "coordinates": [
           13.0079167,
           55.6000964
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "id": "malmo-register/1122",
-      "properties": {
-        "name": "Urban Turban Walking Street",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "1122",
-        "registerAddress": "Södra Förstadsgatan 3"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          13.0007591,
-          55.6004322
         ]
       }
     },
