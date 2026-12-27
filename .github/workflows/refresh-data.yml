@@ -82,6 +82,7 @@ jobs:
         run: |
           mv data/terraces.geojson.new data/terraces.geojson
           mv data/buildings.geojson.new data/buildings.geojson
+          mv data/basemap.geojson.new data/basemap.geojson
 
       # Fas 5, del A+B (PLAN-datakvalitet.md) — Malmö stads serveringstillstånd-
       # register, matched against the just-refreshed terraces.geojson, then

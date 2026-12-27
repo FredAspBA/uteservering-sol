@@ -35,6 +35,7 @@ import * as turf from "@turf/turf";
 import { slimBuilding } from "./lib/slim-building.js";
 import { OUTDOOR_SEATING_AMENITIES, OUTDOOR_SEATING_SHOPS, isEligibleTerrace } from "./lib/terrace-categories.js";
 import { geojsonLinesString, compareByOsmId } from "./lib/write-geojson-lines.js";
+import { BASEMAP_FILTER_EXPRESSIONS, processBasemap } from "./lib/basemap.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const dataDir = join(__dirname, "..", "data");
@@ -328,6 +329,8 @@ async function main() {
   const buildingsRawPbf = join(tmpDir, "buildings-raw.osm.pbf");
   const terracesRawGeojson = join(tmpDir, "terraces-raw.geojson");
   const buildingsRawGeojson = join(tmpDir, "buildings-raw.geojson");
+  const basemapRawPbf = join(tmpDir, "basemap-raw.osm.pbf");
+  const basemapRawGeojson = join(tmpDir, "basemap-raw.geojson");
 
   await downloadSwedenExtract(swedenPbf);
 
@@ -362,6 +365,9 @@ async function main() {
   // Buildings: polygon only. A `building` tag on a bare node or open way
   // isn't valid OSM (buildings are areas), so nothing meaningful is lost.
   await osmiumExport(buildingsRawPbf, buildingsRawGeojson, "polygon");
+  // Kartunderlaget: samma (paddade) område som byggnaderna.
+  await osmiumTagsFilter(buildingsAreaPbf, basemapRawPbf, BASEMAP_FILTER_EXPRESSIONS, "basemap");
+  await osmiumExport(basemapRawPbf, basemapRawGeojson, "point,linestring,polygon");
 
   console.log("Post-processing (id restoration, filtering, slimming)...");
   const terracesRaw = JSON.parse(await readFile(terracesRawGeojson, "utf8"));
@@ -369,7 +375,10 @@ async function main() {
 
   const terraces = processTerraces(terracesRaw);
   const buildings = processBuildings(buildingsRaw);
-  console.log(`  -> ${terraces.features.length} terrace features, ${buildings.features.length} building features`);
+  const basemap = processBasemap(JSON.parse(await readFile(basemapRawGeojson, "utf8")), restoreOsmId);
+  console.log(
+    `  -> ${terraces.features.length} terrace features, ${buildings.features.length} building features, ${basemap.features.length} basemap features`
+  );
 
   // Written as .new — never overwrites the committed data/*.geojson
   // directly. scripts/check-data-drift.js gates the swap; the workflow
@@ -377,7 +386,8 @@ async function main() {
   // top comment for the full reasoning.
   await writeFile(join(dataDir, "terraces.geojson.new"), geojsonLinesString(terraces, compareByOsmId));
   await writeFile(join(dataDir, "buildings.geojson.new"), geojsonLinesString(buildings, compareByOsmId));
-  console.log("Wrote data/terraces.geojson.new and data/buildings.geojson.new");
+  await writeFile(join(dataDir, "basemap.geojson.new"), geojsonLinesString(basemap, compareByOsmId));
+  console.log("Wrote data/terraces.geojson.new, data/buildings.geojson.new and data/basemap.geojson.new");
 
   await rm(tmpDir, { recursive: true, force: true });
 }
