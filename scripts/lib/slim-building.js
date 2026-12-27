@@ -43,11 +43,63 @@ export const SIMPLIFY_TOLERANCE_DEG = 0.000008;
 // (re)generated, not in every visitor's browser on every first page load.
 export const FOOTPRINT_BUFFER_METERS = 0.5;
 
+// Koordinatprecision i den skrivna filen. turf.buffer() nedan räknar i
+// float64 och JSON.stringify skriver ut dem i sin helhet — uppmätt upp
+// till 15 decimaler, alltså sub-nanometerprecision på en geometri som
+// ändå är buffrad med 0,5 m och förenklad med ~0,9 m tolerans. Det är
+// ren utfyllnad: varje siffra bortom buffringens egen marginal beskriver
+// bara brus från flyttalsaritmetiken.
+//
+// 6 decimaler är ~0,1 m vid Malmös latitud — fem gånger finare än
+// buffringen, och långt under brusnivån i en skuggmodell där ~80 % av
+// byggnadshöjderna är gissade (se src/shadow.js resolveBuildingHeights).
+//
+// Uppmätt effekt på data/buildings.geojson: 10,18 -> 7,29 MB rå, och
+// 2,43 -> 1,08 MB gzippad (-56 %). Gzip-siffran är den som betyder något:
+// det är vad GitHub Pages faktiskt skickar över nätet, och nedladdningen
+// — inte beräkningen — dominerar kall laddning (beräkningskedjan mättes
+// till ~288 ms totalt, se PLAN-datakvalitet.md).
+//
+// Verifierat att det är säkert: sol/skugga-status för alla 1200 terrasser
+// över sex tidpunkter ändras i 8 av 7200 fall (0,11 %), uteslutande där
+// strålen nuddar en byggnadskant — samma gränsfall som redan skiftar av
+// höjdgissningarna.
+//
+// Bonus för repo-storleken (PLAN-datakvalitet.md, fas 3): avrundade
+// koordinater är stabila mellan körningar, så samma indata inte längre kan
+// ge byte-skillnader enbart från flyttalsbrus i buffringen — vilket är
+// precis vad "en feature per rad" förutsätter för att diffen ska hålla.
+export const COORD_DECIMALS = 6;
+
+/** Avrundar varje tal i en GeoJSON-koordinatstruktur, hur djupt nästlad
+ * den än är (position, ring, polygon, multipolygon). Typagnostisk med
+ * flit: den behöver inte veta vilken geometrityp den fått, och fungerar
+ * därmed oförändrat om en framtida ändring börjar skicka något annat än
+ * Polygon/MultiPolygon hit. */
+function roundCoordsDeep(coords, factor) {
+  if (typeof coords[0] === "number") {
+    return coords.map((n) => Math.round(n * factor) / factor);
+  }
+  return coords.map((c) => roundCoordsDeep(c, factor));
+}
+
+/**
+ * Returnerar geometrin med koordinaterna avrundade till `decimals`
+ * decimaler. Muterar inte indata.
+ */
+export function roundGeometry(geometry, decimals = COORD_DECIMALS) {
+  if (!geometry || !Array.isArray(geometry.coordinates)) return geometry;
+  const factor = 10 ** decimals;
+  return { ...geometry, coordinates: roundCoordsDeep(geometry.coordinates, factor) };
+}
+
 /**
  * Strips a raw OSM building feature down to the tags shadow.js/the popup UI
  * actually use, and simplifies+buffers its geometry once so the browser
- * never has to. Returns null for geometry-less input (skip rather than crash
- * — rare in OSM extracts either way).
+ * never has to, then rounds the coordinates to COORD_DECIMALS (see that
+ * constant for why, and for the measured payload win). Returns null for
+ * geometry-less input (skip rather than crash — rare in OSM extracts
+ * either way).
  */
 export function slimBuilding(feature) {
   if (!feature.geometry) return null;
@@ -74,5 +126,5 @@ export function slimBuilding(feature) {
     // building. A very small number of buildings shipped unbuffered is a
     // negligible accuracy loss for the shadow raycast.
   }
-  return { type: "Feature", id: feature.id, properties, geometry };
+  return { type: "Feature", id: feature.id, properties, geometry: roundGeometry(geometry) };
 }
