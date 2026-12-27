@@ -1,0 +1,50 @@
+// En dag på en uteservering: när solen kommer, försvinner och kommer tillbaka.
+
+import { statusAt } from "./horizon.js";
+import { PATH_STEP, sunPath } from "./sun.js";
+
+// Kortare glimtar än så är brus i modellen, inte något att planera efter.
+const MIN_INTERVAL = 10;
+
+/**
+ * Soltiderna ett dygn, som [från, till] i minuter från midnatt.
+ * Avbrott kortare än tio minuter (en skorsten, ett smalt hus) räknas inte.
+ * @param {Uint8Array} horizon
+ * @returns {number[][]}
+ */
+export function sunIntervals(horizon, day) {
+  const path = sunPath(day);
+  const raw = [];
+  let from = null;
+  for (let i = 0; i < path.length; i++) {
+    const sun = statusAt(horizon, path[i]) === "sun";
+    if (sun && from === null) from = i * PATH_STEP;
+    if (!sun && from !== null) {
+      raw.push([from, i * PATH_STEP]);
+      from = null;
+    }
+  }
+  if (from !== null) raw.push([from, (path.length - 1) * PATH_STEP]);
+  const out = [];
+  for (const iv of raw) {
+    const prev = out.at(-1);
+    if (prev && iv[0] - prev[1] < MIN_INTERVAL) prev[1] = iv[1];
+    else out.push(iv);
+  }
+  return out.filter(([a, b]) => b - a >= MIN_INTERVAL);
+}
+
+/**
+ * Läget vid en viss minut.
+ * @returns {{status: "sun"|"shade"|"night", until: number|null, next: number[]|null, left: number}}
+ *   until: när solen försvinner (bara vid "sun")
+ *   next:  nästa soltid [från, till] samma dag (bara när det inte är sol)
+ *   left:  soltid kvar i dag, i minuter
+ */
+export function momentIn(intervals, sun, minutes) {
+  const current = intervals.find(([a, b]) => minutes >= a && minutes < b);
+  const left = intervals.reduce((sum, [a, b]) => sum + Math.max(0, b - Math.max(a, minutes)), 0);
+  if (current) return { status: "sun", until: current[1], next: null, left };
+  const next = intervals.find(([a]) => a > minutes) ?? null;
+  return { status: sun.altitudeDeg <= 0 ? "night" : "shade", until: null, next, left };
+}

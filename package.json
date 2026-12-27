@@ -12,11 +12,16 @@
     "fetch-serving-permit-details": "node scripts/fetch-serving-permit-details.js",
     "geocode-unverified-venues": "node scripts/geocode-unverified-venues.js",
     "build-tagging-list": "node scripts/build-tagging-list.js",
-    "start": "node scripts/static-server.js"
+    "start": "node scripts/static-server.js",
+    "build-app-data": "node scripts/build-app-data.js",
+    "validate-seats": "node scripts/validate-seat-position.js"
   },
   "dependencies": {
     "@turf/turf": "^7.3.5",
     "cheerio": "^1.2.0",
     "osmtogeojson": "^3.0.0-beta.5"
+  },
+  "devDependencies": {
+    "suncalc": "^1.9.0"
   }
 }
