@@ -141,5 +141,6 @@ Klart arbete, flyttat ordagrant ur `CLAUDE.md`. Gäller inte som instruktioner.
       som syns. Tom högerkant på breda skärmar betyder att husdatan slutar
       där. Den tomma statusraden bredvid "Visa mig" göms. Ritningstid med 4x
       strypt CPU i standardvyn: 25 → 49 ms vid 375 px, 17 → 54 ms vid
-      1280 px. Fullt utzoomad är den oförändrad. Provat i huvudlös Chrome
-      vid 375 px (touch) och 1280 px (mus), inte på en fysisk telefon.
+      1280 px. Fullt utzoomad är den oförändrad. Rättades också: filter
+      följt av zoom innan datan laddats kraschade kartan. Provat i huvudlös
+      Chrome vid 375 px (touch) och 1280 px (mus), inte på en fysisk telefon.

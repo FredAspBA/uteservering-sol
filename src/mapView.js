@@ -78,6 +78,9 @@ export function createMapView(canvas, controlsEl, { onSelectTerrace } = {}) {
   }
 
   function setData({ buildings, entries, focusedTerraceId }) {
+    // The search field and filters work from the first paint, so this can be
+    // called before the building data has arrived.
+    if (!buildings) return;
     scene = {
       buildings: withBounds(buildings),
       entries,
