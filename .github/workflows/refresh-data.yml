@@ -82,6 +82,7 @@ jobs:
         run: |
           mv data/terraces.geojson.new data/terraces.geojson
           mv data/buildings.geojson.new data/buildings.geojson
+          mv data/basemap.geojson.new data/basemap.geojson
 
       # Fas 5, del A+B (PLAN-datakvalitet.md) — Malmö stads serveringstillstånd-
       # register, matched against the just-refreshed terraces.geojson, then
@@ -104,8 +105,21 @@ jobs:
         run: npm run geocode-unverified-venues
         continue-on-error: true
 
+      # Stadens trädinventering. Går den inte att hämta används förra månadens.
+      - name: Fetch Malmö's tree inventory
+        run: npm run fetch-city-trees
+        continue-on-error: true
+
       - name: Rebuild the tagging list
         run: npm run build-tagging-list
+
+      # Allt appen läser räknas fram här: sittplatser, horisonter och karta.
+      # Testerna körs på resultatet, så att en trasig fil aldrig publiceras.
+      - name: Build the app's own data files
+        run: npm run build-app-data
+
+      - name: Run the test suite on the new data
+        run: npm test
 
       - name: Commit and push if anything actually changed
         run: |

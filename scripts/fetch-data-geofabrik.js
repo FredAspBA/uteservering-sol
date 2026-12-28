@@ -32,24 +32,20 @@ import { dirname, join } from "node:path";
 import { Readable } from "node:stream";
 import { finished } from "node:stream/promises";
 import * as turf from "@turf/turf";
+import { AREA_BBOX } from "./lib/area.js";
 import { slimBuilding } from "./lib/slim-building.js";
 import { OUTDOOR_SEATING_AMENITIES, OUTDOOR_SEATING_SHOPS, isEligibleTerrace } from "./lib/terrace-categories.js";
 import { geojsonLinesString, compareByOsmId } from "./lib/write-geojson-lines.js";
+import { BASEMAP_FILTER_EXPRESSIONS, processBasemap } from "./lib/basemap.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const dataDir = join(__dirname, "..", "data");
 const tmpDir = join(__dirname, "..", ".data-tmp"); // gitignored scratch space, see below
 
-// Same bbox as fetch-data.js's SEARCH_BBOX, kept as the single source of
-// truth there — this file imports nothing from fetch-data.js (it has no
-// exports, being a `main()`-runs-on-import script), so the value is
-// duplicated here. If you change one, change both; a mismatch would just
-// mean the two fetch paths cover slightly different areas, not a crash.
-const SEARCH_BBOX_OVERPASS = "55.558,12.895,55.615,13.035"; // south,west,north,east
+const SEARCH_BBOX_OVERPASS = AREA_BBOX;
 
 // Same value and purpose as fetch-data.js's BUILDING_PADDING_METERS: how
-// far a building might realistically shade a terrace (matches
-// MAX_RAY_METERS in src/shadow.js), plus a margin. fetch-data.js applies
+// far outside the search area a building is still worth having. fetch-data.js applies
 // this by padding the *terraces' own fetched extent*; this file applies it
 // by padding the same static SEARCH_BBOX instead (see buildingsBbox()'s
 // comment for why that's a deliberate, safe difference, not an oversight).
@@ -72,11 +68,8 @@ export function osmiumBboxFromOverpassBbox(overpassBbox) {
 /**
  * Pads an osmium "-b" bbox string (west,south,east,north) by `meters` in
  * every direction, using the same flat local-degree approximation
- * src/shadow.js's padBboxMeters() uses (accurate enough over a few hundred
- * metres at Malmo's latitude; not worth pulling in a full geodesy library
- * for this). A fresh small implementation here rather than importing that
- * one — shadow.js is browser-facing code, not something this build-time
- * script should reach into.
+ * src/geo.js uses (accurate enough over a few hundred metres at Malmo's
+ * latitude; not worth pulling in a full geodesy library for this).
  *
  * Why buildings need this and terraces don't: fetch-data.js pads the
  * *terraces' own fetched extent* by this same margin before fetching
@@ -105,8 +98,8 @@ export function padOsmiumBboxMeters(osmiumBbox, meters) {
 
 /**
  * Reconstructs the `way/12345`-style id the rest of the codebase expects
- * (dataLoad.js, tagging.js, build-tagging-list.js, and cloudVotes.js's
- * Firebase-key derivation all split/replace on that exact shape) from the
+ * (venues.js, tagging.js, build-tagging-list.js and the Firebase keys
+ * all split/replace on that exact shape) from the
  * `@id`/`@type` properties osmium export writes when run with
  * `--attributes=id,type`. Those attributes carry the ORIGINAL, unmodified
  * OSM id/type — deliberately used instead of `--add-unique-id=type_id`,
@@ -128,14 +121,8 @@ export function restoreOsmId(properties) {
 }
 
 /**
- * Reduces a feature to a single representative Point, exactly matching
- * src/dataLoad.js's toRepresentativePoint() (which runs client-side on
- * whatever terraces.geojson already contains). Kept as a separate,
- * intentionally-duplicated implementation here rather than a shared
- * import: dataLoad.js uses the browser-global `turf` from the CDN
- * <script> tag in index.html, this script uses the @turf/turf npm
- * package — different module systems, not worth bridging for six lines.
- * If the representative-point logic ever needs to change, change both.
+ * Reduces a feature to a single representative Point. Where the guests
+ * actually sit is worked out later, in scripts/lib/seat-position.js.
  *
  * Today's Overpass path never actually exercises the centroid branch
  * (Overpass's "out center tags" already hands back a point per terrace,
@@ -187,7 +174,10 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * the whole month's run over one dropped connection.
  */
 async function downloadSwedenExtract(destPath) {
-  const attempts = 3;
+  // Patient on purpose: on 2026-12-28 Geofabrik refused every connection for
+  // the 20 s that three quick attempts took, and that cost the whole run.
+  const waits = [30, 120, 300]; // seconds before attempt 2, 3 and 4
+  const attempts = waits.length + 1;
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
       console.log(`Downloading Sweden extract from ${SWEDEN_PBF_URL} (~775 MB, attempt ${attempt}/${attempts})...`);
@@ -197,9 +187,11 @@ async function downloadSwedenExtract(destPath) {
       console.log(`  -> saved to ${destPath}`);
       return;
     } catch (err) {
-      if (attempt === attempts) throw new Error(`Geofabrik download failed after ${attempts} attempts: ${err.message}`);
-      console.warn(`  download attempt ${attempt} failed (${err.message}), retrying in 10s...`);
-      await sleep(10000);
+      const why = [err.message, err.cause?.code ?? err.cause?.message].filter(Boolean).join(", ");
+      if (attempt === attempts) throw new Error(`Geofabrik download failed after ${attempts} attempts: ${why}`);
+      const wait = waits[attempt - 1];
+      console.warn(`  download attempt ${attempt} failed (${why}), retrying in ${wait}s...`);
+      await sleep(wait * 1000);
     }
   }
 }
@@ -328,6 +320,8 @@ async function main() {
   const buildingsRawPbf = join(tmpDir, "buildings-raw.osm.pbf");
   const terracesRawGeojson = join(tmpDir, "terraces-raw.geojson");
   const buildingsRawGeojson = join(tmpDir, "buildings-raw.geojson");
+  const basemapRawPbf = join(tmpDir, "basemap-raw.osm.pbf");
+  const basemapRawGeojson = join(tmpDir, "basemap-raw.geojson");
 
   await downloadSwedenExtract(swedenPbf);
 
@@ -362,6 +356,9 @@ async function main() {
   // Buildings: polygon only. A `building` tag on a bare node or open way
   // isn't valid OSM (buildings are areas), so nothing meaningful is lost.
   await osmiumExport(buildingsRawPbf, buildingsRawGeojson, "polygon");
+  // Kartunderlaget: samma (paddade) område som byggnaderna.
+  await osmiumTagsFilter(buildingsAreaPbf, basemapRawPbf, BASEMAP_FILTER_EXPRESSIONS, "basemap");
+  await osmiumExport(basemapRawPbf, basemapRawGeojson, "point,linestring,polygon");
 
   console.log("Post-processing (id restoration, filtering, slimming)...");
   const terracesRaw = JSON.parse(await readFile(terracesRawGeojson, "utf8"));
@@ -369,7 +366,10 @@ async function main() {
 
   const terraces = processTerraces(terracesRaw);
   const buildings = processBuildings(buildingsRaw);
-  console.log(`  -> ${terraces.features.length} terrace features, ${buildings.features.length} building features`);
+  const basemap = processBasemap(JSON.parse(await readFile(basemapRawGeojson, "utf8")), restoreOsmId);
+  console.log(
+    `  -> ${terraces.features.length} terrace features, ${buildings.features.length} building features, ${basemap.features.length} basemap features`
+  );
 
   // Written as .new — never overwrites the committed data/*.geojson
   // directly. scripts/check-data-drift.js gates the swap; the workflow
@@ -377,7 +377,8 @@ async function main() {
   // top comment for the full reasoning.
   await writeFile(join(dataDir, "terraces.geojson.new"), geojsonLinesString(terraces, compareByOsmId));
   await writeFile(join(dataDir, "buildings.geojson.new"), geojsonLinesString(buildings, compareByOsmId));
-  console.log("Wrote data/terraces.geojson.new and data/buildings.geojson.new");
+  await writeFile(join(dataDir, "basemap.geojson.new"), geojsonLinesString(basemap, compareByOsmId));
+  console.log("Wrote data/terraces.geojson.new, data/buildings.geojson.new and data/basemap.geojson.new");
 
   await rm(tmpDir, { recursive: true, force: true });
 }

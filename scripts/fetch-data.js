@@ -9,20 +9,18 @@ import { dirname, join } from "node:path";
 import osmtogeojson from "osmtogeojson";
 import * as turf from "@turf/turf";
 import { slimBuilding } from "./lib/slim-building.js";
+import { AREA_BBOX } from "./lib/area.js";
 import { OUTDOOR_SEATING_AMENITIES, OUTDOOR_SEATING_SHOPS } from "./lib/terrace-categories.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const dataDir = join(__dirname, "..", "data");
 
-// Bbox covering central Malmo plus Limhamn, Slottsstaden, Fridhem,
-// Erikslust, Fagelbacken, Nobel and Dalaplan (south,west,north,east).
-// Used only for the terraces query; the buildings query below uses a
+// The app's whole area (south,west,north,east), see scripts/lib/area.js. Used only for the terraces query; the buildings query below uses a
 // tighter bbox derived from where the terraces actually turned out to be,
 // since "out geom" over the full area was too slow for Overpass (504s).
-const SEARCH_BBOX = "55.558,12.895,55.615,13.035";
+const SEARCH_BBOX = AREA_BBOX;
 
-// How far buildings might realistically shade a terrace (matches
-// MAX_RAY_METERS in src/shadow.js), plus a margin.
+// How far outside the search area a building is still worth having.
 const BUILDING_PADDING_METERS = 600;
 
 // Note: overpass.kumi.systems is unreachable from this machine (TLS

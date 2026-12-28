@@ -647,6 +647,71 @@ konkreta skäl.
 Ej aktuellt: Lantmäteriets Ythöjdmodell (avgiftsbelagd via Geotorget) och
 Googles Solar API (betalt per anrop) — båda faller på avgiftsfrihetskravet.
 
+### Fas 7: var sitter gästerna? (2026-12-28)
+
+**Felet.** Det egna huset räknades aldrig som skuggande, fast 88 % av
+punkterna (1058 av 1200) ligger inne i sitt hus i OSM. Därför hade 84–94 % av
+ställena "sol" mitt på dagen (1088 av 1200 kl 15:30 den 20 juni).
+
+**Åtgärd.** `scripts/lib/seat-position.js` gissar var gästerna sitter: `yta`
+(inritad `leisure=outdoor_seating`), `ute` (punkten redan utomhus), `fasad`
+(3 m framför fasaden mot gatan, adressgatan först), `osaker`. Det egna huset
+räknas som alla andra. Samma tid ger nu 703 av 1116 (63 %). Senaste körningen:
+yta 18, ute 38, fasad 863, osäker 197. Att välja "soligaste sidan" testades,
+gav ingen mätbar vinst och används inte.
+
+**Validering** (`npm run validate-seats`):
+
+| Test | Gammal metod | Ny metod |
+|---|---|---|
+| A. Rätt gata utan att se adressen | – | 341 av 407 (83,8 %) |
+| A. Samma sol/skugga som framför adressgatans fasad | 65,0 % | 95,3 % |
+| B. Samma sol/skugga som på 13 inritade ytor | 78,0 % | 78,5 % |
+
+- A är delvis cirkulärt: facit bygger på samma antagande om 3 m framför
+  fasaden.
+- B visar **ingen påvisad förbättring**. n=13, mest fristående ställen; för
+  lite för att avgöra.
+- Andel sol på 21 inritade ytor: 61,1 %. Över hela listan (kl 8–21,
+  april–september) gick snittet från 73,9 % till 51,6 %.
+
+**Dubbletter.** 101 av 232 registerställen "inte i OSM" fanns redan i OSM under
+nästan samma namn, ibland med ett eller två teckens skillnad ("Ölkaféet"/
+"Ölcafeet"). `scripts/lib/register-match.js` sätter `sameAs` och tillståndet
+följer med till OSM-stället. 22 registerställen utanför området visas inte
+längre. 131 ställen finns bara i registret. Uteservering bekräftad för 517
+(199 OSM, 318 registret), alkohol ja för 461 (433 ur registret).
+
+**Området.** Den gamla rutan slutade vid latitud 55,615, mitt i Västra hamnen.
+Nu går den till 55,625 och österut till 13,045 (`scripts/lib/area.js`). Det gav
+52 nya OSM-ställen, bl.a. Saltimporten, Mygel och Strand Café, och 6 % fler
+byggnader.
+
+**Vägen framåt:** rita in `leisure=outdoor_seating` i OSM, och samla in
+"Stämmer det?"-svaren (`/votes`).
+
+### Fas 8: träd (2026-12-28)
+
+Fas 6 avfärdade träd, för bara 1,2 % av terrasserna hade ett träd i OSM inom
+skuggavstånd. Det var OSM som saknade träden. Stadens egen inventering har
+54 181 träd i området, med kronans bredd.
+
+`scripts/lib/tree-shade.js` räknar hur stor del av solen kl 10–21 (20 juni och
+20 augusti) som går genom en krona, bland den sol som husen släpper fram.
+
+| Antagen trädhöjd | Snitt | Ställen med minst hälften |
+|---|---|---|
+| 30 % lägre | 12,4 % | 124 |
+| 3 m + 1,3 × kronans bredd (används) | 15,1 % | 152 |
+| 30 % högre | 17,0 % | 174 |
+
+Med rätt punkter för inritade ytor och OSM-träd på övrig mark blir det 162
+ställen, bl.a. Far i Hatten och Boulebar i Folkets Park.
+
+Andelen visas som en varning maj–oktober och ändrar inte soltiderna. Sittplatsen
+är gissad på några meter när och en krona är 5–10 m bred, så vilka minuter ett
+träd skymmer går inte att säga. **Inte kontrollerat på plats.**
+
 ### Förbättringsförslag utanför datakvalitetsplanen (2026-08-11)
 
 Inte en del av fas 1–6 (som handlar om skugg-/platsdata), men värda att
@@ -719,6 +784,11 @@ nämna som separata, mindre uppslag som kom upp under fas 6-arbetet:
    kartan — inget av det en del av fas 1–6 i sig, men uppslag som kom ur
    arbetet.
 
+9. **Fas 7** — sittplatser byggda 2026-12-28; förbättringen är inte påvisad
+   mot inritade ytor (se avsnittet).
+10. ✅ **Fas 8** — stadens träd ger en varning om lövskugga (2026-12-28).
+    Inte kontrollerad på plats.
+
 ### Nästa steg
 
 **Inget blockerande kvarstår i den här planen.** Fas 1–6 är alla byggda,
@@ -728,5 +798,4 @@ oscopad "favoriter"-funktion (se förbättringsförslagen ovan).
 Utanför den här planens gränser, men fortsatt öppet (se `CLAUDE.md`):
 Fredriks egen löpande OSM-taggning (konto `FredAspBark`, inte längre
 blockerande sedan registret täcker en del automatiskt), och att lägga
-till de 246 registerplatserna som saknas i OSM helt för en exakt
-position.
+till de 173 registerplatserna som saknas i OSM för en exakt position.

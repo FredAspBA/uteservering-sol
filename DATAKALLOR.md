@@ -135,11 +135,25 @@ OSM), så det är här källvalet spelar mest roll.
 | [Malmö stad, Byggnader-primärkarta](https://opendata-api.malmo.se/dataset/byggnader-primarkarta) | Ingen höjd | CC0 | Gratis, inget konto | Mätt 2026-12-28, inget skäl att byta från OSM |
 | [Lantmäteriet Ythöjdmodell (DSM)](https://www.lantmateriet.se/sv/geodata/vara-produkter/produktlista/ytmodell-fran-flygbilder/) | Bäst — ytmodell inkl. tak, Malmö senast 2026-04-22 | Egna villkor | **Avgift** via Geotorget (inte bekräftat mot prislistan 2026-12-28) | Uteslutet |
 
-Byggnaderna hämtas i praktiken via
-[Overpass API](https://overpass-api.de/) idag, men
-[Geofabrik-extrakt](https://download.geofabrik.de/europe/sweden.html) +
-[osmium](https://osmcode.org/osmium-tool/) är planerat (fas 3) eftersom
-Overpass ger 504-timeouts och luckor i datan.
+Sedan fas 3 hämtas byggnaderna ur
+[Geofabrik-extrakt](https://download.geofabrik.de/europe/sweden.html) med
+[osmium](https://osmcode.org/osmium-tool/); Overpass är manuell reserv.
+
+**Kartunderlaget** (gator, vatten, parker, träd, inritade uteserveringar)
+tas ur samma Geofabrik-utdrag till `data/basemap.geojson` (ODbL).
+
+**Malmö stads öppna data** ([opendata.malmo.se](https://opendata.malmo.se/),
+undersökt 2026-12-28, allt nedan är CC0):
+
+- **Träd: används.** 94 000 träd på allmän mark med kronans bredd, uppdateras
+  dagligen. Ingen höjd. Hämtas av `scripts/fetch-city-trees.js`.
+- **Uteserveringar, markupplåtelser: finns inte** som datamängd. Se
+  [stadens sida om uteserveringar](https://malmo.se/For-foretag-och-verksamheter/Verksamhet-pa-offentliga-platser/Oppna-en-uteservering.html)
+  för hur tillstånden ges.
+- **Byggnader (primärkartan):** ytor med typ och status, inga höjder. Ger
+  inget utöver OSM.
+- **Trädkrontäckning 2024:** all grönska över 2 m ur laserdata, även på privat
+  mark, 276 MB. Inte använd, men kan ge träden på innergårdar.
 
 ## Solposition
 
@@ -175,8 +189,9 @@ vad en "ska jag gå nu/idag/imorgon"-app faktiskt behöver.
 
 ## Skuggmetod
 
-Nuvarande: raycasting från terrassens punkt mot byggnadspolygoner, med
-spatialt rutnätsindex (`src/shadow.js`).
+Nuvarande (sedan 2026-12-28): en horisontprofil per ställe, räknad vid
+databygget (`src/horizon.js`). Tidigare: raycasting mot byggnadspolygoner med
+spatialt rutnätsindex.
 
 Alternativ som finns:
 
@@ -197,9 +212,10 @@ Kända blinda fläckar i vår metod, oavsett datakälla:
    skuggavstånd (8 m) — inte att detta blinda fält är litet i
    verkligheten, bara att vår enda gratiskälla för trädpositioner (OSM)
    är för gles för att bygga på. NO-GO att åtgärda med OSM-data.
-   **Omprövat 2026-12-28:** Malmö stads kronlager är tätt nog, se
-   "Alternativ till OSM" överst.
-2. **Terrass = punkt, inte yta.** En stråle från en koordinat; halva
+   **Omprövat 2026-12-28:** stadens egna träd används nu, se fas 8 i
+   `PLAN-datakvalitet.md`.
+2. **Terrass = punkt, inte yta.** (Inritade ytor och fasadpunkter samplas nu
+   med flera punkter, se `scripts/lib/venue-horizon.js`.) En stråle från en koordinat; halva
    uteserveringen kan ligga i sol. **Mätt 2026-08-11:** av de 113
    way-taggade terrasserna (12 % av 939) har bara ~12 (1,3 % av alla) en
    polygon liten nog att rimligen vara en sittyta — resten är oftast
@@ -227,7 +243,7 @@ serveringstillstånd-register har en `Serveringstyp: Uteservering`-flagga
 på varje ställes detaljsida (`restaurang.malmo.se/.../Show/{id}`) — inte
 publicerad som en fristående lista, men skrapningsbar. Ger en hint i
 taggningslistan för 130 OSM-platser vars `outdoor_seating`-tagg saknas
-(av totalt ~760), plus 246 platser som saknas i OSM helt men visas på
+(av totalt ~760), plus 131 platser som saknas i OSM helt men visas på
 kartan ändå (ungefärlig position). **För de återstående platserna, och
 för exakt position överlag, förblir OSM-taggning
 (`outdoor_seating`) via taggningslistan vägen.**

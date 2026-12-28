@@ -75,6 +75,8 @@ async function fetchDetail(registerId) {
   const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
   const $ = cheerio.load(await res.text());
+  // Svaret sparas för gott, så en underhållssida får inte tolkas som "nej".
+  if (!$("tr").length) throw new Error(`Ingen tabell på ${url}`);
   return {
     uteservering: rowIsChecked($, "Uteservering"),
     allmanheten: rowIsChecked($, "Allmänheten"),
