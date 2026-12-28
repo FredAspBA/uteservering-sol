@@ -2,13 +2,16 @@
 // preprocessing (building buffers/bboxes/heights, terrace representative
 // points, home-building lookup) so that per-recompute work in app.js is cheap.
 
-import { prepareBuildings, findHomeBuilding } from "./shadow.js";
+import { prepareBuildingsChunked, findHomeBuilding } from "./shadow.js";
+import { yieldToBrowser } from "./yieldToBrowser.js";
 
 /**
  * @returns {Promise<{ terraces: Array, buildings: {list: Array, grid: Map} }>}
  *   terraces: [{ id, name, point (turf Point feature), homeBuilding }]
  *   buildings: output of prepareBuildings() (a spatial-grid-indexed building list)
  */
+const TERRACE_CHUNK_SIZE = 200;
+
 export async function loadData() {
   const [terracesGeojson, buildingsGeojson, unverifiedGeojson] = await Promise.all([
     fetch("data/terraces.geojson").then((r) => {
@@ -29,21 +32,33 @@ export async function loadData() {
       .catch(() => ({ features: [] })),
   ]);
 
-  const buildings = prepareBuildings(buildingsGeojson);
+  // Chunkad, inte rakt av: förberedelsen av ~25 000 byggnader tar ~31 ms
+  // varmt på en stationär dator men ~150–250 ms på en telefon, och under den
+  // tiden kan sidan varken måla om eller svara på indata. Se
+  // prepareBuildingsChunked() i shadow.js för uppdelningen.
+  const buildings = await prepareBuildingsChunked(buildingsGeojson, {
+    onYield: yieldToBrowser,
+  });
 
-  const terraces = [...terracesGeojson.features, ...unverifiedGeojson.features]
-    .map((feature) => {
-      const point = toRepresentativePoint(feature);
-      if (!point) return null;
-      const name =
-        feature.properties?.name ||
-        feature.properties?.["addr:street"] ||
-        "Namnlös uteservering";
-      const id = feature.id ?? feature.properties?.id ?? name;
-      const homeBuilding = findHomeBuilding(point, buildings);
-      return { id, name, point, feature, homeBuilding };
-    })
-    .filter(Boolean);
+  // Samma skäl här. findHomeBuilding() för 1 200 terrasser mäter bara ~7 ms,
+  // men det ligger i samma obrutna sträcka som byggnadsförberedelsen ovan,
+  // så det kostar nästan ingenting att dela upp även den. Chunken är stor
+  // (200 av 1 200 = fem yields) just för att arbetet är litet.
+  const terraceFeatures = [...terracesGeojson.features, ...unverifiedGeojson.features];
+  const terraces = [];
+  for (let i = 0; i < terraceFeatures.length; i++) {
+    if (i > 0 && i % TERRACE_CHUNK_SIZE === 0) await yieldToBrowser();
+    const feature = terraceFeatures[i];
+    const point = toRepresentativePoint(feature);
+    if (!point) continue;
+    const name =
+      feature.properties?.name ||
+      feature.properties?.["addr:street"] ||
+      "Namnlös uteservering";
+    const id = feature.id ?? feature.properties?.id ?? name;
+    const homeBuilding = findHomeBuilding(point, buildings);
+    terraces.push({ id, name, point, feature, homeBuilding });
+  }
 
   return { terraces, buildings };
 }

@@ -36,15 +36,17 @@ Prioriterat överst. Bocka av / ta bort rader när de är gjorda.
       `FredAspBark`); stället flyttas då automatiskt över till att vara en
       vanlig terrass vid nästa datasynk (försvinner ur unverified-venues,
       dyker upp i terraces.geojson).
-- [ ] **(Ev.) Web Worker för skuggberäkningen.** Spike 2026-08-15 (vanlig
-      browser): **PROVEN MÖJLIG** — postMessage fungerar perfekt. Backades ut
-      tidigare pga testbrowser-begränsning. Framtida implementering: flytta
-      terrass-loop + spatial index till worker, huvudtråd blir responsive.
-      Skulle ta bort kall-laddningsfrysningen helt (~8.6s → ~5-6s). Arbetsomfattning:
-      refaktor shadow.js arkitektur (~2-3 h). Turf.js-serialiseringen som
-      tidigare stod som hinder är borta: shadow.js är turf-fri sedan
-      2026-12-28, så workern behöver inget CDN-beroende och SRI-beslutet
-      står kvar orört.
+- [ ] **(Ev., låg prioritet numera.) Web Worker för skuggberäkningen.**
+      Spike 2026-08-15: **PROVEN MÖJLIG** — postMessage fungerar. Hindren är
+      borta sedan 2026-12-28: shadow.js är turf-fri, så workern behöver inget
+      CDN-beroende och SRI-beslutet står orört. MEN nyttan är till största
+      delen redan tagen. De ~8,6 s som stod här hade ingen dokumenterad
+      mätmetod; profilering 2026-12-27 gav hela beräkningskedjan till ~288 ms,
+      och efter nyttolastfixen, turf-borttagningen och chunkningen är
+      huvudtrådens längsta obrutna bit **2,6 ms**. En worker skulle flytta
+      ~60 ms totalt, mot en ny workerfil, omskriven `dataLoad.js` och
+      async-rippel genom `computeOne`/`computeTimeline`. Bygg den bara om en
+      riktig mätning på en riktig telefon visar att det behövs.
 - [ ] **Löpande:** verifiera att "Dölj i appen" / "Uteservering: Nej" fortsatt
       döljer rätt ställen när listan växer, och håll `data/geocode-cache.json`
       med (ny geokodning sker bara för nya dubblettfilialer).
@@ -152,6 +154,9 @@ Deploy = `git add -A && git commit && git push` (Pages bygger om automatiskt).
   Kräver `pip install -r scripts/requirements.txt` (repots enda Python-
   beroende, `duckdb`) — körs med `python scripts/overture-height-experiment.py`.
 - `database.rules.json` — Firebase-regler (måste publiceras manuellt, se nedan).
+- `src/yieldToBrowser.js` — lämnar tillbaka kontrollen till webbläsaren
+  mellan bitar av långt arbete. Används av `src/app.js` (omberäkning) och
+  `src/dataLoad.js` (laddning).
 - `src/favorites.js` — favoriter i localStorage (`isFavorite`,
   `toggleFavorite`, `getAllFavorites`, `clearAllFavorites`). Används av
   kortets favoritknapp och av "Endast favoriter"-filtret i `app.js`.
@@ -217,18 +222,33 @@ Detaljer:
 ## Prestanda (viktigt — lätt att råka regressa)
 
 Med ~940 terrasser och ~25 000 byggnader måste allt tungt undvikas i
-hot-path. Nuvarande läge: kall laddning ~8,6 s, omberäkning (tidsreglage)
-<1 s. Nycklar i `src/shadow.js`:
+hot-path. Nuvarande läge (uppmätt i Node mot riktig data 2026-12-27/28,
+INTE en mätt sidladdning — ingen browser fanns att mäta i): `JSON.parse` av
+byggnaderna ~44 ms, `prepareBuildings` ~31 ms varmt, `findHomeBuilding`
+×1200 ~7 ms, full omberäkning ×1200 ~24 ms. Den tidigare siffran "kall
+laddning ~8,6 s" stod här utan dokumenterad mätmetod och stämmer inte med
+något som gått att mäta; nedladdningen av `buildings.geojson` (1,08 MB
+gzip) dominerar numera. Nycklar i `src/shadow.js`:
 - Spatialt rutnätsindex, cellstorlek `GRID_CELL_DEG = 0.001` (~100 m). Större
   celler = fler kandidatbyggnader per stråle = mycket långsammare.
 - Byggnader bufras i fetch-scriptet, inte i browsern.
 - Billig cirkel-mot-strålsegment-förfiltrering före den dyrare kant-för-kant-
   skärningsberäkningen.
+- Koordinaterna i `data/buildings.geojson` är avrundade till 6 decimaler
+  (~0,1 m) i `slimBuilding()`. Avrunda ALDRIG hårdare än buffringens 0,5 m,
+  och återinför inte full flyttalsprecision: det dubblar gzip-storleken.
 - `src/app.js` kör omberäkning i CHUNK_SIZE-bitar med `await` mellan, så
   huvudtråden inte fryser.
-- Ingen Web Worker än. En spike 2026-08-15 visade att det går i en vanlig
-  browser; den automatiserade testbrowsern kan inte leverera postMessage från
-  en worker, så prova i en vanlig browser. Se Att göra härnäst.
+- `src/dataLoad.js` gör samma sak vid laddning, via
+  `prepareBuildingsChunked()` och `TERRACE_CHUNK_SIZE`. Längsta obrutna bit
+  därmed 2,6 ms i stället för ett block på ~31–50 ms. Den synkrona
+  `prepareBuildings()` finns kvar (scripts och tester använder den) och delar
+  implementation med den chunkade via generatorn `prepareBuildingsSteps()` —
+  ändra i generatorn, inte i drivrutinerna, så kan de inte divergera.
+- Yield-funktionen bor i `src/yieldToBrowser.js` (MessageChannel, inte
+  setTimeout — se den filens kommentar innan du byter).
+- Ingen Web Worker än, och den är inte längre prioriterad. Se Att göra
+  härnäst för varför.
 
 ## Firebase (delad data)
 

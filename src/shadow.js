@@ -37,6 +37,20 @@ const EMPTY_BUILDING_SET = new Set();
 // ~60s load down to a few seconds.
 const GRID_CELL_DEG = 0.001;
 
+// Hur många byggnader som hinner behandlas mellan två yields i den chunkade
+// laddningsvägen (se prepareBuildingsChunked()). ~2500 ger bitar på drygt en
+// millisekund på en stationär dator och ~6 ms på en telefon som är fem gånger
+// långsammare — kort nog att inte märkas, långt nog att de ~30 turerna genom
+// händelsekön inte blir en kostnad i sig.
+const PREPARE_CHUNK_SIZE = 2500;
+
+/** Kör en stegvis generator i ett svep, utan att släppa ifrån sig kontrollen. */
+function drain(iterator) {
+  let step = iterator.next();
+  while (!step.done) step = iterator.next();
+  return step.value;
+}
+
 // Uppmätta medianhöjder per OSM building-typ, räknade fram ur Malmö-datan
 // självt (se scripts/height-experiment.py). Bara typer med minst 20
 // höjdtaggade exemplar togs med — under det blir medianen för brusig för
@@ -75,7 +89,7 @@ function median(sorted) {
 
 /**
  * Läser en höjd som OSM faktiskt taggat, eller null om den saknas.
- * Skild från gissningslogiken i resolveBuildingHeights() nedan, så att
+ * Skild från gissningslogiken i resolveBuildingHeightsSteps() nedan, så att
  * gissningarna bara byggs på riktiga mätvärden och aldrig på andra
  * gissningar.
  */
@@ -114,9 +128,11 @@ function parseTaggedHeight(properties) {
  * några hundra medan antalet byggnader är 23000, så det är skillnaden
  * mellan försumbart och en märkbar paus vid laddning.
  */
-function resolveBuildingHeights(list) {
+function* resolveBuildingHeightsSteps(list, chunkSize) {
   const knownByCell = new Map();
-  for (const b of list) {
+  for (let i = 0; i < list.length; i++) {
+    if (chunkSize && i > 0 && i % chunkSize === 0) yield;
+    const b = list[i];
     if (b.taggedHeight === null) continue;
     const key = `${Math.floor(b.centerLon / NEIGHBOURHOOD_CELL_DEG)},${Math.floor(
       b.centerLat / NEIGHBOURHOOD_CELL_DEG
@@ -152,7 +168,9 @@ function resolveBuildingHeights(list) {
     return result;
   }
 
-  for (const b of list) {
+  for (let i = 0; i < list.length; i++) {
+    if (chunkSize && i > 0 && i % chunkSize === 0) yield;
+    const b = list[i];
     if (b.taggedHeight !== null) {
       b.height = b.taggedHeight;
       continue;
@@ -378,9 +396,11 @@ function cellRange(bbox) {
  * a second, terrace-only grid instance with the same function — see that
  * module's `buildTerraceIndex()`.
  */
-export function buildGrid(list) {
+function* buildGridSteps(list, chunkSize) {
   const grid = new Map();
-  list.forEach((building, index) => {
+  for (let index = 0; index < list.length; index++) {
+    if (chunkSize && index > 0 && index % chunkSize === 0) yield;
+    const building = list[index];
     const { colMin, colMax, rowMin, rowMax } = cellRange(building.bbox);
     for (let c = colMin; c <= colMax; c++) {
       for (let r = rowMin; r <= rowMax; r++) {
@@ -390,8 +410,12 @@ export function buildGrid(list) {
         bucket.push(index);
       }
     }
-  });
+  }
   return grid;
+}
+
+export function buildGrid(list) {
+  return drain(buildGridSteps(list, 0));
 }
 
 /**
@@ -427,42 +451,87 @@ export function queryNearby(index, bbox) {
  * check the handful of buildings actually near it instead of scanning the
  * full list.
  */
-export function prepareBuildings(buildingsGeojson) {
-  const list = [];
-  for (const feature of buildingsGeojson.features) {
-    if (!feature.geometry) continue;
-    let bbox;
-    try {
-      bbox = padBboxMeters(bboxOfGeometry(feature.geometry), 1); // small safety margin for float/rounding noise
-    } catch {
-      continue; // malformed geometry (rare in OSM extracts) — skip rather than crash
-    }
-    // Bbox center + "radius" (half the bbox diagonal, in meters), used as a
-    // cheap circle approximation of the building for the ray pre-filter in
-    // computeShading() — see the comment there for why this matters.
-    const centerLon = (bbox[0] + bbox[2]) / 2;
-    const centerLat = (bbox[1] + bbox[3]) / 2;
-    const [halfWidthM, halfHeightM] = toLocalMeters(bbox[2], bbox[3], centerLon, centerLat);
-    const radiusMeters = Math.hypot(halfWidthM, halfHeightM);
-    list.push({
-      feature,
-      bbox,
-      centerLon,
-      centerLat,
-      radiusMeters,
-      // height fylls i av resolveBuildingHeights() nedan — den behöver se
-      // hela listan för att kunna räkna grannskapsmedianer.
-      taggedHeight: parseTaggedHeight(feature.properties),
-      buildingType: feature.properties?.building || "yes",
-      height: 0,
-      name:
-        feature.properties?.name ||
-        feature.properties?.["addr:street"] ||
-        "okänd byggnad",
-    });
+function buildingEntry(feature) {
+  if (!feature.geometry) return null;
+  let bbox;
+  try {
+    bbox = padBboxMeters(bboxOfGeometry(feature.geometry), 1); // small safety margin for float/rounding noise
+  } catch {
+    return null; // malformed geometry (rare in OSM extracts) — skip rather than crash
   }
-  resolveBuildingHeights(list);
-  return { list, grid: buildGrid(list) };
+  // Bbox center + "radius" (half the bbox diagonal, in meters), used as a
+  // cheap circle approximation of the building for the ray pre-filter in
+  // computeShading() — see the comment there for why this matters.
+  const centerLon = (bbox[0] + bbox[2]) / 2;
+  const centerLat = (bbox[1] + bbox[3]) / 2;
+  const [halfWidthM, halfHeightM] = toLocalMeters(bbox[2], bbox[3], centerLon, centerLat);
+  const radiusMeters = Math.hypot(halfWidthM, halfHeightM);
+  return {
+    feature,
+    bbox,
+    centerLon,
+    centerLat,
+    radiusMeters,
+    // height fylls i av resolveBuildingHeightsSteps() nedan — den behöver se
+    // hela listan för att kunna räkna grannskapsmedianer.
+    taggedHeight: parseTaggedHeight(feature.properties),
+    buildingType: feature.properties?.building || "yes",
+    height: 0,
+    name:
+      feature.properties?.name ||
+      feature.properties?.["addr:street"] ||
+      "okänd byggnad",
+  };
+}
+
+function* prepareBuildingsSteps(buildingsGeojson, chunkSize) {
+  const features = buildingsGeojson.features;
+  const list = [];
+  for (let i = 0; i < features.length; i++) {
+    if (chunkSize && i > 0 && i % chunkSize === 0) yield;
+    const entry = buildingEntry(features[i]);
+    if (entry) list.push(entry);
+  }
+  yield* resolveBuildingHeightsSteps(list, chunkSize);
+  const grid = yield* buildGridSteps(list, chunkSize);
+  return { list, grid };
+}
+
+export function prepareBuildings(buildingsGeojson) {
+  return drain(prepareBuildingsSteps(buildingsGeojson, 0));
+}
+
+/**
+ * Samma sak som prepareBuildings(), men lämnar tillbaka kontrollen till
+ * webbläsaren mellan bitarna så att sidan inte fryser medan den laddar.
+ *
+ * Arbetet mäter ~31 ms varmt och ~50 ms kallt på en stationär dator (25 281
+ * byggnader), fördelat på ~15 ms för byggnadsposterna, ~11 ms för höjderna
+ * och ~5 ms för rutnätet. Det är i sig ingen frysning här — men på en
+ * telefon som är fem gånger långsammare blir det ~150–250 ms där sidan
+ * varken målar om eller tar emot indata. Det är den delen det här löser;
+ * totaltiden blir något LÄNGRE, eftersom varje yield kostar en tur genom
+ * webbläsarens händelsekö.
+ *
+ * Delar implementation med den synkrona versionen via en generator, så att
+ * de två inte kan hamna i otakt: det som ändras i prepareBuildingsSteps()
+ * gäller automatiskt båda. chunkSize 0 betyder "yielda aldrig".
+ *
+ * @param {object} buildingsGeojson
+ * @param {{chunkSize?: number, onYield?: () => Promise<void>}} [options]
+ * @returns {Promise<{list: Array, grid: Map}>} samma som prepareBuildings()
+ */
+export async function prepareBuildingsChunked(
+  buildingsGeojson,
+  { chunkSize = PREPARE_CHUNK_SIZE, onYield } = {}
+) {
+  const iterator = prepareBuildingsSteps(buildingsGeojson, chunkSize);
+  let step = iterator.next();
+  while (!step.done) {
+    if (onYield) await onYield();
+    step = iterator.next();
+  }
+  return step.value;
 }
 
 /**
