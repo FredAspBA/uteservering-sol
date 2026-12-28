@@ -39,6 +39,13 @@ test("varje id är unikt", () => {
   none(ids.filter((id, i) => ids.indexOf(id) !== i));
 });
 
+test("andelen lövskugga är rimlig", () => {
+  const shaded = venues.filter((v) => v.treeShade);
+  none(shaded.filter((v) => !(v.treeShade >= 20 && v.treeShade <= 100)).map((v) => `${v.name}: ${v.treeShade}`));
+  // Alla eller inga vore ett fel i trädfilen eller i räkningen.
+  assert.ok(shaded.length > venues.length * 0.1 && shaded.length < venues.length * 0.5, `${shaded.length} ställen`);
+});
+
 test("varje horisont har 280 byte", () => {
   none(venues.filter((v) => v.horizon.length !== BINS || BINS !== 280).map((v) => `${v.id}: ${v.horizon.length}`));
 });

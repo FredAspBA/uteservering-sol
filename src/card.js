@@ -5,6 +5,7 @@ import { duration, hhmm } from "./clock.js";
 import { h, setText } from "./dom.js";
 import { icon } from "./icons.js";
 import { VENUE_LABELS } from "./labels.js";
+import { isLeafy } from "./ranking.js";
 
 const STATUS_ICON = { sun: "sun", shade: "shade", night: "night" };
 const COMPASS = ["norr", "nordost", "öster", "sydost", "söder", "sydväst", "väster", "nordväst"];
@@ -81,6 +82,7 @@ export function createCard(entry, ctx) {
         entry.open?.open === false && "stängt",
         !venue.outdoorSource && "uteservering ej bekräftad",
         venue.source === "osaker" && "osäkert läge",
+        isLeafy(entry) && "mycket lövskugga",
       ]
         .filter(Boolean)
         .join(" · ")
@@ -152,7 +154,8 @@ export function cardDetail({ entry, sun, blocker, clouds, vote, showOnMap, on })
     ),
     !venue.outdoorSource && fact("warning", "Ingen källa bekräftar att stället har uteservering."),
     venue.roof && fact("warning", "Platsen ligger under ett tak, så solen når kanske inte in."),
-    venue.trees && fact("warning", "Det står träd intill. Deras skugga räknas inte."),
+    entry.leafShade > 0 &&
+      fact("warning", `Träd med löv skymmer ${isLeafy(entry) ? "det mesta" : "en del"} av solen här. Det är inte inräknat i soltiderna.`),
     h(
       "div.card-actions",
       {},

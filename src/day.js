@@ -48,3 +48,9 @@ export function momentIn(intervals, sun, minutes) {
   const next = intervals.find(([a]) => a > minutes) ?? null;
   return { status: sun.altitudeDeg <= 0 ? "night" : "shade", until: null, next, left };
 }
+
+/** Har träden löv? Ungefär maj till och med oktober i Malmö. */
+export function hasLeaves(day) {
+  const month = Number(day.slice(5, 7));
+  return month >= 5 && month <= 10;
+}

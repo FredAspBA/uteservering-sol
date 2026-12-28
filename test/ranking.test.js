@@ -4,12 +4,13 @@ import { rank, searchKey } from "../src/ranking.js";
 import { cloudBand, curvePath, sliderRange } from "../src/curve.js";
 import { verdict } from "../src/card.js";
 
-const entry = (name, { left = 0, status = left ? "sun" : "shade", next = null, distance = null, open = null, favorite = false, ...venue } = {}) => ({
+const entry = (name, { left = 0, status = left ? "sun" : "shade", next = null, distance = null, open = null, favorite = false, leafShade = 0, ...venue } = {}) => ({
   venue: { id: name, name, source: "fasad", outdoorSource: "osm", ...venue },
   moment: { status, left, next, until: null },
   distance,
   open,
   favorite,
+  leafShade,
   search: searchKey(name),
 });
 const names = (entries, options = {}) => rank(entries, { filters: new Set(), query: "", sort: "best", ...options }).map((e) => e.venue.name);
@@ -28,6 +29,12 @@ test("stängda, obekräftade och osäkra ställen hamnar efter säkra", () => {
   assert.equal(names(list)[0], "säker");
   assert.equal(names(list).at(-1), "stängd");
   assert.equal(names(list, { sort: "longest" }).at(-1), "osäkert läge");
+});
+
+test("ett ställe under träd hamnar efter ett öppet", () => {
+  const list = [entry("under träden", { left: 300, leafShade: 90 }), entry("lite träd", { left: 90, leafShade: 20 }), entry("öppet", { left: 60 })];
+  assert.deepEqual(names(list), ["lite träd", "öppet", "under träden"]);
+  assert.deepEqual(names(list, { sort: "longest" }), ["lite träd", "öppet", "under träden"]);
 });
 
 test("nära mig: ett säkert ställe får ligga lite längre bort", () => {

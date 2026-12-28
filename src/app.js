@@ -7,7 +7,7 @@ import { loadCity } from "./city.js";
 import { addDays, formatDay, hhmm, malmoDate, malmoTime, weekday } from "./clock.js";
 import { fetchTagging } from "./cloud.js";
 import { cloudBand, curvePath, sliderRange } from "./curve.js";
-import { momentIn, sunIntervals } from "./day.js";
+import { hasLeaves, momentIn, sunIntervals } from "./day.js";
 import { h, setText } from "./dom.js";
 import { isFavorite, toggleFavorite } from "./favorites.js";
 import { distance, pointInRings, toMeters } from "./geo.js";
@@ -69,7 +69,10 @@ function setTime(day, minutes, { live = false } = {}) {
   Object.assign(state, { day, minutes: Math.min(1439, Math.max(0, minutes)), live });
   if (newDay) {
     state.range = sliderRange(day);
-    for (const e of entries) e.intervals = sunIntervals(e.venue.horizon, day);
+    for (const e of entries) {
+      e.intervals = sunIntervals(e.venue.horizon, day);
+      e.leafShade = hasLeaves(day) ? (e.venue.treeShade ?? 0) : 0;
+    }
   }
   state.sun = sunAt(shownDate());
   const wd = weekday(day);
@@ -110,10 +113,12 @@ function renderTime() {
 
 const clearAt = (minutes) => findClosestForecast(forecast, malmoDate(state.day, minutes))?.clearPercent ?? null;
 
+const OVERCAST = 10; // procent klar himmel
+
 function cloudText(minutes) {
   const clear = clearAt(minutes);
   if (clear === null) return null;
-  const sky = clear >= 90 ? "klart" : clear >= 65 ? "mest klart" : clear >= 35 ? "halvklart" : "mest molnigt";
+  const sky = clear >= 90 ? "klart" : clear >= 65 ? "mest klart" : clear >= 35 ? "halvklart" : clear > OVERCAST ? "mest molnigt" : "mulet";
   return `Prognos från SMHI: ${sky}, ${100 - clear} % moln.`;
 }
 
@@ -156,7 +161,11 @@ function renderStatusLine() {
     return;
   }
   const sunny = entries.filter((e) => e.moment.status === "sun").length;
-  const text = [`${sunny} av ${entries.length} ställen har sol ${when}.`, `Solen går ner ${hhmm(light.to)}.`, cloudText(minutes)];
+  const places = `${sunny} av ${entries.length} ställen`;
+  const sunset = `Solen går ner ${hhmm(light.to)}.`;
+  const clouds = cloudText(minutes);
+  const overcast = clouds && clearAt(minutes) <= OVERCAST;
+  const text = overcast ? [clouds, `${places} får sol ${when} om det spricker upp.`, sunset] : [`${places} har sol ${when}.`, sunset, clouds];
   setText(line, text.filter(Boolean).join(" "));
 }
 
@@ -596,6 +605,7 @@ async function init() {
     open: null,
     distance: null,
     favorite: isFavorite(venue.id),
+    leafShade: 0,
     search: searchKey([venue.name, venue.address, venue.street, VENUE_LABELS[venue.type]].filter(Boolean).join(" ")),
     expanded: false,
     card: null,

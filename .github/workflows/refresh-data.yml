@@ -105,6 +105,11 @@ jobs:
         run: npm run geocode-unverified-venues
         continue-on-error: true
 
+      # Stadens trädinventering. Går den inte att hämta används förra månadens.
+      - name: Fetch Malmö's tree inventory
+        run: npm run fetch-city-trees
+        continue-on-error: true
+
       - name: Rebuild the tagging list
         run: npm run build-tagging-list
 

@@ -7,6 +7,7 @@
  *   open: ReturnType<import("./hours.js").openAt>,
  *   distance: number|null,
  *   favorite: boolean,
+ *   leafShade: number,   // procent av solen bakom träd, 0 när träden är kala
  *   search: string,
  * }} Entry
  */
@@ -44,10 +45,16 @@ function statusRank({ moment }) {
 
 const unplaced = ({ venue }) => (venue.source === "osaker" || venue.roof ? 1 : 0);
 
+/** Står det träd i vägen för det mesta av solen? */
+export const isLeafy = (e) => e.leafShade >= 50;
+
 /** Hur säkert är det att man faktiskt kan sätta sig där, i den solen? Lägre är bättre. */
 function doubt(e) {
-  return (e.open?.open === false ? 2 : 0) + (e.venue.outdoorSource ? 0 : 1) + unplaced(e);
+  return (e.open?.open === false ? 2 : 0) + (e.venue.outdoorSource ? 0 : 1) + unplaced(e) + (isLeafy(e) ? 1 : 0);
 }
+
+/** Soltiden kan vara fel: läget är osäkert, eller så står det träd i vägen. */
+const shaky = (e) => (unplaced(e) || isLeafy(e) ? 1 : 0);
 
 // Så mycket längre får man gå till ett säkert ställe än till ett osäkert.
 const DETOUR_M = 400;
@@ -61,7 +68,7 @@ const SORTS = {
     byName(a, b),
   // Ett ställe med okänt läge får ofta sol hela dagen bara för att punkten
   // hamnat mitt på en öppen yta. Sådana ska inte toppa listan.
-  longest: (a, b) => unplaced(a) - unplaced(b) || b.moment.left - a.moment.left || doubt(a) - doubt(b) || byName(a, b),
+  longest: (a, b) => shaky(a) - shaky(b) || b.moment.left - a.moment.left || doubt(a) - doubt(b) || byName(a, b),
   nearest: (a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity) || byName(a, b),
   name: byName,
 };
