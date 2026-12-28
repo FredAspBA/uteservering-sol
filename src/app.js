@@ -7,7 +7,7 @@
 import { addDays, formatDay, hhmm, malmoDate, malmoTime, weekday } from "./clock.js";
 import { loadCity } from "./city.js";
 import { fetchTagging } from "./cloud.js";
-import { hasLeaves, leafIntervals, momentIn, sunIntervals } from "./day.js";
+import { hasLeaves, leafIntervals, leafUntil, leafyWherever, momentOf, overlap, sunIntervals } from "./day.js";
 import { arrange, h, setText } from "./dom.js";
 import { isFavorite, toggleFavorite } from "./favorites.js";
 import { distance, pointInRings, toMeters } from "./geo.js";
@@ -20,6 +20,7 @@ import { lastsToSunset, placePanel, verdict } from "./place.js";
 import { registerServiceWorker } from "./pwa.js";
 import { GROUPS, groupOf, matches, pickTop, searchKey, sorted } from "./ranking.js";
 import { createRow } from "./rows.js";
+import { lookOf } from "./sides.js";
 import { sunAt, sunTimes } from "./sun.js";
 import { cloudGradient, sliderRange } from "./timeline.js";
 import { loadVenues } from "./venues.js";
@@ -66,7 +67,9 @@ const state = {
   rows: {},
 };
 
-/** @type {Array<import("./ranking.js").Entry & {intervals: number[][]}>} */
+// sides: soltiderna för varje sida av huset (se Venue.sides), sideLeaves: när löv
+// troligen skymmer där.
+/** @type {Array<import("./ranking.js").Entry & {sides: number[][][], sideLeaves: number[][][]}>} */
 let entries = [];
 let city = null;
 let forecast = null;
@@ -85,16 +88,17 @@ function setTime(day, minutes, { live = false } = {}) {
   if (newDay) {
     state.range = sliderRange(day);
     for (const e of entries) {
-      e.intervals = sunIntervals(e.venue.horizon, day);
+      e.sides = e.venue.sides.map((s) => sunIntervals(s.horizon, day));
       e.leafShade = hasLeaves(day) ? (e.venue.treeShade ?? 0) : 0;
-      e.leaves = leafIntervals(e.venue.leaf, e.intervals, day);
+      e.sideLeaves = e.venue.sides.map((s, i) => leafIntervals(s.leaf, e.sides[i], day));
+      e.leaves = leafyWherever(e.sides, e.sideLeaves);
     }
   }
   state.sun = sunAt(shownDate());
   const wd = weekday(day);
   for (const e of entries) {
-    e.moment = momentIn(e.intervals, state.sun, state.minutes);
-    e.leafUntil = e.leaves.find(([a, b]) => state.minutes >= a && state.minutes < b)?.[1] ?? null;
+    e.moment = momentOf(e.sides, state.sun, state.minutes);
+    e.leafUntil = leafUntil(e.leaves, state.minutes, e.moment);
     e.open = openAt(e.venue.hours, wd, state.minutes);
   }
   renderDock();
@@ -428,22 +432,22 @@ function onPopState(ev) {
 
 // ---------- Ett ställe ----------
 
-/** Huset som skymmer stället i en viss sol, eller null. */
-function blockerAt({ venue }, sun) {
-  const hit = city && findBlocker(venue.x, venue.y, sun, city.buildings);
+/** Huset som skymmer en sida av stället i en viss sol, eller null. */
+function blockerAt({ venue }, side, sun) {
+  const hit = city && side && findBlocker(side.x, side.y, sun, city.buildings);
   if (!hit) return null;
   const [x, y] = toMeters(venue.lon, venue.lat);
-  return { ...hit, bearingDeg: sun.bearingDeg, own: pointInRings(x, y, hit.building.rings) };
+  return { ...hit, bearingDeg: sun.bearingDeg, own: pointInRings(x, y, hit.building.rings), side };
 }
 
 let after = {}; // senaste svaret från blockerAfter()
 
-/** Huset som tar solen när den försvinner. Samma svar tills dess, så det sparas. */
+/** Huset som tar solen från den första sidan som tappar den. Samma svar tills dess, så det sparas. */
 function blockerAfter(e) {
   const { day } = state;
   const { until } = e.moment;
   if (after.e !== e || after.day !== day || after.until !== until || after.city !== city) {
-    after = { e, day, until, city, house: blockerAt(e, sunAt(malmoDate(day, until))) };
+    after = { e, day, until, city, house: blockerAt(e, e.venue.sides[e.moment.sides.findIndex((m) => m.until === until)], sunAt(malmoDate(day, until))) };
   }
   return after.house;
 }
@@ -453,14 +457,14 @@ function renderPlace() {
   const { moment, venue } = e;
   const at = shownDate();
   const sunset = sunTimes(state.day).to;
-  const blocker = moment.status === "shade" ? blockerAt(e, state.sun) : null;
-  const nextBlocker = moment.status === "sun" && !lastsToSunset(moment, sunset) ? blockerAfter(e) : null;
+  const blocker = blockerAt(e, venue.sides[moment.sides.findIndex((m) => m.status === "shade")], state.sun);
+  const nextBlocker = moment.status === "sun" && !moment.part && !lastsToSunset(moment, sunset) ? blockerAfter(e) : null;
   const message = verdict(e, {
     blocker,
     nextBlocker,
     sunset,
     today: isToday(),
-    tomorrow: moment.status === "night" ? sunIntervals(venue.horizon, addDays(state.day, 1)) : [],
+    tomorrow: moment.status === "night" ? overlap(venue.sides.map((s) => sunIntervals(s.horizon, addDays(state.day, 1))), 1) : [],
   });
   const sky = moment.status === "sun" ? skyText(state.minutes) : null;
   const canVote = moment.status !== "night" && Math.abs(Date.now() - at) < VOTE_WINDOW_MS;
@@ -494,7 +498,10 @@ function renderPlace() {
 
   const house = blocker ?? nextBlocker;
   const toward = house && (house.bearingDeg * Math.PI) / 180;
-  map.setBlocker(house && { x: venue.x + Math.sin(toward) * house.distance, y: venue.y + Math.cos(toward) * house.distance });
+  map.setPlace({
+    sides: venue.sides.map(({ x, y }, i) => ({ x, y, status: moment.sides[i].status })),
+    blocker: house && { from: house.side, x: house.side.x + Math.sin(toward) * house.distance, y: house.side.y + Math.cos(toward) * house.distance },
+  });
 }
 
 function vote(e, blocker, answer) {
@@ -503,7 +510,7 @@ function vote(e, blocker, answer) {
     e.venue.name,
     shownDate().toISOString(),
     {
-      status: e.moment.status,
+      status: lookOf(e.moment), // "part": Ja betyder sol, Nej skugga
       altitudeDeg: state.sun.altitudeDeg,
       bearingDeg: state.sun.bearingDeg,
       blockerName: blocker ? (blocker.own ? "det egna huset" : (blocker.building.name ?? blocker.building.street ?? undefined)) : undefined,
@@ -555,7 +562,7 @@ function paintMap() {
       x: venue.x,
       y: venue.y,
       name: venue.name,
-      status: moment.status,
+      status: lookOf(moment),
       uncertain: !venue.outdoorSource,
       dim: open?.open === false,
     }))
@@ -779,7 +786,8 @@ async function init() {
   }
   entries = venues.map((venue) => ({
     venue,
-    intervals: [],
+    sides: [],
+    sideLeaves: [],
     moment: null,
     open: null,
     distance: null,

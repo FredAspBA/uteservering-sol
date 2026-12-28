@@ -14,6 +14,10 @@
 //   4. "osaker" – punkten ligger djupt inne i ett stort hus (köpcentrum),
 //                 eller hittar ingen fasad alls.
 //
+// Ligger flera fasader mot gator ungefär lika nära går det inte att veta på
+// vilken sida serveringen finns. Då följer de andra sidorna med i `sides`, så
+// att appen kan svara per sida i stället för att gissa.
+//
 // Träffsäkerheten mäts av scripts/validate-seat-position.js.
 
 import { nearestOnSegment, pointInRings, segmentsCross } from "../../src/geo.js";
@@ -30,6 +34,15 @@ const NEAR_WALL_M = 1.5;
 // innergård ska bara väljas om inget annat finns.
 export const PENALTY_NO_STREET = 40;
 export const PENALTY_WRONG_STREET = 12;
+
+// Så mycket längre bort än den närmaste gatufasaden får en annan sida ligga.
+// Med 12 m är adressgatan med i 98 % av fallen, mot 84 % med bara den närmaste
+// (validate-seat-position.js). Mer ger nästan inga fler träffar.
+const SIDE_SLACK_M = 12;
+// Två fasader åt nästan samma håll är samma sida, om det inte är två gator.
+const SIDE_TURN_DEG = 50;
+const SIDE_TURN_OTHER_STREET_DEG = 30;
+const MAX_SIDES = 4;
 
 const normalizeStreet = (s) => (s || "").toLowerCase().replace(/\s+/g, " ").trim();
 
@@ -87,9 +100,12 @@ function visibleStreet(x, y, nx, ny, streets, buildings) {
 
 /**
  * Alla tänkbara platser framför husen som punkten ligger i, billigast först.
+ * @param {object} o
+ * @param {number} [o.slack] - ta även med fasader som ligger så här många
+ *   meter längre bort än den bästa. 0 räcker för att hitta den bästa.
  * @returns {Array<{x, y, facingDeg, street: string|null, facade: number, score: number}>}
  */
-export function facadeCandidates(px, py, home, { buildings, streets, addrStreet }) {
+export function facadeCandidates(px, py, home, { buildings, streets, addrStreet, slack = 0 }) {
   const wanted = normalizeStreet(addrStreet);
   // Hela huset kan vara stort; bara fasader i närheten är intressanta.
   const nearest = Math.min(
@@ -139,7 +155,7 @@ export function facadeCandidates(px, py, home, { buildings, streets, addrStreet 
   const out = [];
   let best = Infinity;
   for (const c of raw) {
-    if (c.facade >= best) break; // kan inte bli billigare än så här
+    if (c.facade >= best + slack) break; // kan inte bli billigare än så här
     if (inAny(c.x, c.y, nearBuildings)) continue;
     const street = visibleStreet(c.x, c.y, c.nx, c.ny, nearStreets, nearBuildings);
     let score = c.facade;
@@ -159,10 +175,33 @@ export function facadeCandidates(px, py, home, { buildings, streets, addrStreet 
   return out.sort((a, b) => a.score - b.score);
 }
 
+const turnBetween = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+
+/** Går det att skilja sidorna åt på plats? */
+function sameSide(a, b) {
+  const otherStreet = a.street && b.street && normalizeStreet(a.street) !== normalizeStreet(b.street);
+  return turnBetween(a.facingDeg, b.facingDeg) < (otherStreet ? SIDE_TURN_OTHER_STREET_DEG : SIDE_TURN_DEG);
+}
+
+/**
+ * De andra sidorna mot en gata som serveringen lika gärna kan ligga på,
+ * närmast först. Den bästa gissningen är inte med.
+ */
+export function otherSides(candidates, best) {
+  const facing = candidates.filter((c) => c.seesStreet && c.facade <= DEEP_INSIDE_M).sort((a, b) => a.facade - b.facade);
+  const sides = [best];
+  for (const c of facing) {
+    if (sides.length >= MAX_SIDES || c.facade > facing[0].facade + SIDE_SLACK_M) break;
+    if (!sides.some((s) => sameSide(s, c))) sides.push(c);
+  }
+  return sides.slice(1);
+}
+
 /**
  * @param {object} venue - {id, name, x, y, addrStreet, approximate}
  * @param {object} city - {buildings: grid, streets: grid, seatings: [{id, name, rings, x, y}]}
- * @returns {{x, y, facingDeg: number|null, street: string|null, source: "yta"|"ute"|"fasad"|"osaker"}}
+ * @returns {{x, y, facingDeg: number|null, street: string|null, source: "yta"|"ute"|"fasad"|"osaker",
+ *   sides?: Array<{x, y, facingDeg, street}>}} sides: bara vid "fasad", se otherSides()
  */
 export function seatPosition(venue, city) {
   const { x: px, y: py } = venue;
@@ -178,10 +217,13 @@ export function seatPosition(venue, city) {
     return { ...pushFromWall(px, py, city.buildings), street: null, source: venue.approximate ? "osaker" : "ute" };
   }
 
-  const best = facadeCandidates(px, py, home, { ...city, addrStreet: venue.addrStreet })[0];
+  const candidates = facadeCandidates(px, py, home, { ...city, addrStreet: venue.addrStreet, slack: SIDE_SLACK_M });
+  const best = candidates[0];
   if (!best) return { x: px, y: py, facingDeg: null, street: null, source: "osaker" };
   const sure = best.facade <= DEEP_INSIDE_M && best.seesStreet && !venue.approximate;
-  return { x: best.x, y: best.y, facingDeg: best.facingDeg, street: best.street, source: sure ? "fasad" : "osaker" };
+  const seat = ({ x, y, facingDeg, street }) => ({ x, y, facingDeg, street });
+  if (!sure) return { ...seat(best), source: "osaker" };
+  return { ...seat(best), source: "fasad", sides: otherSides(candidates, best).map(seat) };
 }
 
 /** En punkt ute men tätt intill en vägg skjuts ut till sittavstånd. */

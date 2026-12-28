@@ -62,7 +62,8 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {}, 
   let venues = [];
   let sun = null;
   let focusId = null;
-  let blocker = null; // {x, y} där huset som skymmer det valda stället börjar
+  let sides = []; // {x, y, status} för varje sida av huset där serveringen kan ligga
+  let blocker = null; // {from, x, y}: från sidan i skugga till huset som skymmer
   let pins = []; // id på dem som har nummer, etta först
   let user = null;
 
@@ -413,7 +414,7 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {}, 
       img = newCanvas(half * 2 * dpr, half * 2 * dpr);
       const c = img.getContext("2d");
       c.scale(dpr, dpr);
-      const color = theme[item.status] ?? theme.night;
+      const color = item.status === "part" ? halves(c, half, r) : (theme[item.status] ?? theme.night);
       // Mörk kant, så att prickar som överlappar går att räkna.
       circle(c, half, half, r + 1.3);
       c.fillStyle = theme.ink;
@@ -429,6 +430,14 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {}, 
       sprites.set(key, img);
     }
     return img;
+  }
+
+  /** Sol på någon sida av huset: halva pricken gul, halva blå. */
+  function halves(ctx, x, r) {
+    const paint = ctx.createLinearGradient(x - r, 0, x + r, 0);
+    paint.addColorStop(0.5, theme.sun);
+    paint.addColorStop(0.5, theme.shade);
+    return paint;
   }
 
   const dotRadius = () => clamp(5.4 + 1.4 * Math.log2(view.s * 2), 2, 7.5);
@@ -453,22 +462,25 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {}, 
       else if (x > -r && x < w + r && y > -r && y < bottom + r) visible.push({ item, x, y });
     }
     // Sol ovanpå skugga, och inom varje grupp de viktigaste överst.
-    for (const inSun of [false, true]) {
+    const levels = { sun: 2, part: 1 };
+    for (const level of [0, 1, 2]) {
       for (let i = visible.length - 1; i >= 0; i--) {
         const { item, x, y } = visible[i];
-        if ((item.status === "sun") !== inSun) continue;
+        if ((levels[item.status] ?? 0) !== level) continue;
         ctx.globalAlpha = item.dim ? 0.3 : 1;
         drawDot(item, x, y, r);
       }
     }
     ctx.globalAlpha = 1;
     if (focus) {
-      if (blocker) drawBlockerLine(ctx, focus);
+      if (blocker) drawBlockerLine(ctx);
+      // De andra sidorna. Långt utzoomat ligger de under den stora pricken.
+      for (const s of sides.slice(1)) drawDot(s, screenX(s.x), screenY(s.y), 8);
       circle(ctx, focus.x, focus.y, focusRadius());
       ctx.fillStyle = theme.ink;
       ctx.fill();
       circle(ctx, focus.x, focus.y, focusRadius() - 4);
-      ctx.fillStyle = theme[focus.item.status];
+      ctx.fillStyle = focus.item.status === "part" ? halves(ctx, focus.x, focusRadius() - 4) : theme[focus.item.status];
       ctx.fill();
     }
     if (user) drawUser(ctx);
@@ -478,7 +490,8 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {}, 
   }
 
   /** Streckad linje från det valda stället till huset som tar solen. */
-  function drawBlockerLine(ctx, { x, y }) {
+  function drawBlockerLine(ctx) {
+    const [x, y] = [screenX(blocker.from.x), screenY(blocker.from.y)];
     const [bx, by] = [screenX(blocker.x), screenY(blocker.y)];
     if (Math.hypot(bx - x, by - y) < focusRadius() + 4) return;
     ctx.beginPath();
@@ -532,7 +545,8 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {}, 
       ctx.fillStyle = theme.ink;
       ctx.fill();
       circle(ctx, x, y, PIN_R - 3);
-      ctx.fillStyle = theme[item.status];
+      // Alla med nummer har sol. En halv prick skulle göra siffran svår att läsa.
+      ctx.fillStyle = theme.sun;
       ctx.fill();
       ctx.fillStyle = theme.ink;
       ctx.fillText(String(number), x, y + 1);
@@ -635,7 +649,7 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {}, 
       ctx.globalAlpha = 0.9;
       ctx.strokeText(text, x, y);
       ctx.globalAlpha = 1;
-      ctx.fillStyle = item.id === focusId || item.status === "sun" ? theme.ink : theme.muted;
+      ctx.fillStyle = item.id === focusId || item.status === "sun" || item.status === "part" ? theme.ink : theme.muted;
       ctx.fillText(text, x, y);
     }
     if (layer?.areaNames.length) drawAreaNames(ctx, placed);
@@ -856,12 +870,16 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {}, 
     setFocus(venue) {
       focusId = venue?.id ?? null;
       blocker = null;
+      sides = [];
       if (venue) showPoint(venue);
       requestRender();
     },
-    /** @param {{ x: number, y: number } | null} point */
-    setBlocker(point) {
-      blocker = point;
+    /**
+     * Det kartan visar om det valda stället.
+     * @param {{sides: {x, y, status}[], blocker: {from: {x, y}, x: number, y: number}|null}} next
+     */
+    setPlace(next) {
+      ({ sides, blocker } = next);
       requestRender();
     },
     /** @param {string[]} ids */

@@ -420,7 +420,21 @@ a {
   --status: var(--color-shade);
 }
 
-.row-mark.is-hollow {
+/* Sol på någon sida av huset, men inte på alla. */
+.row-mark[data-status="part"] {
+  background: linear-gradient(to right, var(--color-sun) 50%, var(--color-shade) 50%);
+}
+
+/* På numret skulle halvan göra siffran svår att läsa. Texten säger vilken sida. */
+.row-mark.is-number[data-status="part"] {
+  background: var(--color-sun);
+}
+
+.row-mark.is-hollow[data-status="part"] {
+  background: radial-gradient(circle, var(--color-surface) 0 2.5px, transparent 3px), linear-gradient(to right, var(--color-sun) 50%, var(--color-shade) 50%);
+}
+
+.row-mark.is-hollow:not([data-status="part"]) {
   background: radial-gradient(circle, var(--color-surface) 0 2.5px, var(--status) 3px);
 }
 
@@ -552,9 +566,15 @@ a {
   color: var(--color-surface);
 }
 
-.verdict[data-status="sun"] {
+.verdict[data-status="sun"],
+.verdict[data-status="part"] {
   background: var(--color-sun-soft);
   color: var(--color-ink);
+}
+
+/* Sol på någon sida av huset: gult med en kant av skugga. */
+.verdict[data-status="part"] {
+  border-bottom: 8px solid var(--color-shade);
 }
 
 .verdict[data-status="night"] {
@@ -576,6 +596,16 @@ a {
   background-color: var(--color-shade);
   border-radius: 6px;
   overflow: hidden;
+}
+
+.strip-side {
+  font-size: 0.875rem;
+  color: var(--color-ink-muted);
+}
+
+.has-sides .strip-day {
+  height: 16px;
+  margin: 0.125rem 0 0.375rem;
 }
 
 .strip-now {

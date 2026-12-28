@@ -54,6 +54,7 @@ Variablerna står i `style.css` (`:root`). Kartan läser dem via `readTheme()` i
   fokusramar är blå (`--color-shade`).
 - **Bläck** (`#15204a`): text, ramar, primärknappen, påslagna filter.
 - **Vitt:** hus på kartan, paneler, knappar.
+- **Halvt gult, halvt blått:** sol på någon sida av huset, men inte på alla.
 - **Lövgrönt** (`--color-sun-leafy`): bara i dagsremsan, sol som löv troligen
   skymmer.
 - Låg sol färgar marken varmare (`drawLowSun()` i `mapView.js`).
@@ -97,13 +98,16 @@ skugga skugga.
 ## Components
 
 - **Prick:** gul eller blå med bläckkant. Vit mitt = uteserveringen är inte
-  bekräftad. Nedtonad = stängt. Samma prick i listan.
+  bekräftad. Nedtonad = stängt. Halv av varje = sol på någon sida av huset.
+  Samma prick i listan. För det valda stället får varje sida en egen liten prick.
 - **Nål:** 32 px med nummer 1–3. Ligger de för tätt knuffas de isär.
 - **Rad:** namn, uppgifter, "till 20:30" eller "från 16:20". Det som är osäkert
   skrivs ut på raden och kortas aldrig av.
 - **Besked:** gul eller blå ruta med "Sol till 19:05" och varför det tar slut.
+  "Sol på en sida" är gul med blå underkant.
 - **Dagsremsa:** soluppgång till solnedgång, gult och blått, grönt där löv
-  troligen skymmer solen, streck vid vald tid.
+  troligen skymmer solen, streck vid vald tid. En remsa per sida när
+  serveringen kan ligga på flera.
 - **Tidsdocka:** klockslag, datum, "Nu" (fylld när appen följer klockan),
   reglage från soluppgång till solnedgång, molnprognos.
 - **Ikoner:** egna SVG i 16×16, `src/icons.js`. Alltid dekorativa. Inga emoji.

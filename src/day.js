@@ -66,6 +66,87 @@ export function momentIn(intervals, sun, minutes) {
   return { status: sun.altitudeDeg <= 0 ? "night" : "shade", until: null, stay: 0, next, left };
 }
 
+/**
+ * Tiderna då minst `atLeast` av sidorna har sol. 1 ger "sol någonstans",
+ * antalet sidor ger "sol överallt".
+ * @param {number[][][]} lists - soltiderna för varje sida
+ */
+export function overlap(lists, atLeast) {
+  const events = lists.flatMap((list) => list.flatMap(([a, b]) => [[a, 1], [b, -1]])).sort((p, q) => p[0] - q[0] || q[1] - p[1]);
+  const out = [];
+  let count = 0;
+  for (const [minute, change] of events) {
+    const before = count;
+    count += change;
+    if (before < atLeast && count >= atLeast) out.push([minute, null]);
+    else if (before >= atLeast && count < atLeast) out.at(-1)[1] = minute;
+  }
+  return out.filter(([a, b]) => b > a);
+}
+
+/** Tiderna i `list` som inte täcks av `cut`. Båda i tidsordning. */
+export function without(list, cut) {
+  return list.flatMap(([a, b]) => {
+    const out = [];
+    let from = a;
+    for (const [c, d] of cut) {
+      if (d <= from || c >= b) continue;
+      if (c > from) out.push([from, c]);
+      from = d;
+    }
+    return from < b ? [...out, [from, b]] : out;
+  });
+}
+
+/**
+ * När det finns sol någonstans, men löv troligen skymmer den på varje sida som
+ * har den.
+ * @param {number[][][]} suns - soltiderna för varje sida
+ * @param {number[][][]} leaves - lövtiderna för varje sida
+ */
+export function leafyWherever(suns, leaves) {
+  if (!leaves.some((l) => l.length)) return [];
+  return without(overlap(suns, 1), overlap(suns.map((sun, i) => without(sun, leaves[i])), 1));
+}
+
+/**
+ * Till när skymmer löv troligen solen? null om de inte gör det nu. Aldrig längre
+ * än soltiden kortet visar: olika sidor av huset kan tappa solen olika tider.
+ */
+export function leafUntil(leaves, minutes, moment) {
+  const now = leaves.find(([a, b]) => minutes >= a && minutes < b);
+  return now && moment.status === "sun" ? Math.min(now[1], moment.until) : null;
+}
+
+/**
+ * Läget för ett ställe där serveringen kan ligga på flera sidor av huset.
+ *
+ * "sun" betyder sol på minst en sida; `part` säger att det inte gäller alla.
+ * until: när den första sidan tappar solen, eller vid `part` den sista.
+ * stay:  minuter tills dess, 0 när det inte är sol.
+ * next:  den tidigaste soltiden, och `nextSide` vilken sida den gäller.
+ * left:  snittet, eftersom ingen vet vilken sida som är den rätta.
+ *
+ * @param {number[][][]} lists - soltiderna för varje sida
+ * @returns {ReturnType<typeof momentIn> & {part: boolean, nextSide: number, sides: ReturnType<typeof momentIn>[]}}
+ */
+export function momentOf(lists, sun, minutes) {
+  const sides = lists.map((list) => momentIn(list, sun, minutes));
+  const left = Math.round(sides.reduce((sum, m) => sum + m.left, 0) / sides.length);
+  const sunny = sides.filter((m) => m.status === "sun");
+  if (sunny.length) {
+    const part = sunny.length < sides.length;
+    const until = Math[part ? "max" : "min"](...sunny.map((m) => m.until));
+    return { status: "sun", until, stay: until - minutes, next: null, left, part, nextSide: -1, sides };
+  }
+  let nextSide = -1;
+  sides.forEach(({ next }, i) => {
+    const best = sides[nextSide]?.next;
+    if (next && (!best || next[0] < best[0] || (next[0] === best[0] && next[1] > best[1]))) nextSide = i;
+  });
+  return { status: sides[0].status, until: null, stay: 0, next: sides[nextSide]?.next ?? null, left, part: false, nextSide, sides };
+}
+
 /** Har träden löv? Ungefär maj till och med oktober i Malmö. */
 export function hasLeaves(day) {
   const month = Number(day.slice(5, 7));

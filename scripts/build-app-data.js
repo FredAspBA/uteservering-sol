@@ -68,6 +68,7 @@ function describeName(v, type, street) {
 }
 
 const round = (n, d) => Number(n.toFixed(d));
+const bearing = (deg) => Math.round((deg + 360) % 360) % 360;
 
 function buildVenue(v) {
   const p = v.properties;
@@ -88,11 +89,19 @@ function buildVenue(v) {
   if (seat.source === "yta" || p.leisure === "outdoor_seating" || (p.outdoor_seating && p.outdoor_seating !== "no")) outdoorSource = "osm";
   else if (v.approximate || v.confirmedByRegister || (detail?.uteservering && detail?.allmanheten)) outdoorSource = "register";
 
-  const horizon = venueHorizon(seat, city.buildings);
-  const nearTrees = trees.query(seat.x - TREE_REACH_M, seat.y - TREE_REACH_M, seat.x + TREE_REACH_M, seat.y + TREE_REACH_M);
-  const shade = treeShade(seatPoints(seat, city.buildings), horizon, nearTrees);
-  // Är läget okänt går det inte att säga när träden skymmer.
-  const leaf = seat.source === "osaker" ? null : leafSpans(likelySeats(seat, city.buildings), nearTrees);
+  const sides = [seat, ...(seat.sides ?? [])].map((s) => {
+    const horizon = venueHorizon(s, city.buildings);
+    const nearTrees = trees.query(s.x - TREE_REACH_M, s.y - TREE_REACH_M, s.x + TREE_REACH_M, s.y + TREE_REACH_M);
+    return {
+      ...s,
+      horizon,
+      shade: treeShade(seatPoints(s, city.buildings), horizon, nearTrees),
+      // Är läget okänt går det inte att säga när träden skymmer.
+      leaf: seat.source === "osaker" ? null : leafSpans(likelySeats(s, city.buildings), nearTrees),
+    };
+  });
+  // Går sidan inte att avgöra är snittet den rimligaste varningen.
+  const shade = Math.round(sides.reduce((sum, s) => sum + s.shade, 0) / sides.length);
   const address =
     p.registerAddress?.replace(/\s+/g, " ") ??
     (p["addr:street"] ? [p["addr:street"], p["addr:housenumber"]].filter(Boolean).join(" ") : null);
@@ -106,20 +115,30 @@ function buildVenue(v) {
     lat: round(v.lat, 6),
     seat: [round(seatLon, 6), round(seatLat, 6)],
     source: seat.source,
-    horizon: encodeHorizon(horizon),
+    horizon: encodeHorizon(sides[0].horizon),
   };
-  if (seat.facingDeg != null) out.facing = Math.round((seat.facingDeg + 360) % 360);
+  if (seat.facingDeg != null) out.facing = bearing(seat.facingDeg);
   if (street) out.street = street;
+  if (sides.length > 1) {
+    out.sides = sides.slice(1).map((s) => ({
+      seat: toLonLat(s.x, s.y).map((c) => round(c, 6)),
+      facing: bearing(s.facingDeg),
+      ...(s.street && { street: s.street }),
+      horizon: encodeHorizon(s.horizon),
+      ...(s.leaf && { leaf: encodeLeaf(s.leaf) }),
+    }));
+  }
   if (address) out.address = address;
   if (alcohol) Object.assign(out, { alcohol, alcoholSource });
   if (outdoorSource) out.outdoorSource = outdoorSource;
+  else if (detail && !detail.uteservering) out.indoorPermit = true;
   const hours = parseOpeningHours(p.opening_hours);
   if (hours) out.hours = hours;
   const website = p.website || p["contact:website"];
   if (/^https?:\/\//i.test(website ?? "")) out.website = website;
   if (city.buildings.query(seat.x, seat.y, seat.x, seat.y).some((b) => b.type === "roof" && pointInRings(seat.x, seat.y, b.rings))) out.roof = true;
   if (shade >= TREE_SHADE_MIN) out.treeShade = shade;
-  if (leaf) out.leaf = encodeLeaf(leaf);
+  if (sides[0].leaf) out.leaf = encodeLeaf(sides[0].leaf);
   if (v.approximate) out.unverified = true;
   return out;
 }
@@ -211,6 +230,7 @@ await writeFile(join(dataDir, "app", "city.json"), cityText);
 const count = (f) => venues.filter(f).length;
 console.log(`${venues.length} ställen (${merged.size} inritade ytor hopslagna med sitt ställe)`);
 console.log(`  läge: yta ${count((v) => v.source === "yta")}, ute ${count((v) => v.source === "ute")}, fasad ${count((v) => v.source === "fasad")}, osäkert ${count((v) => v.source === "osaker")}`);
-console.log(`  bekräftad uteservering: ${count((v) => v.outdoorSource)} (OSM ${count((v) => v.outdoorSource === "osm")}, register ${count((v) => v.outdoorSource === "register")})`);
-console.log(`  serverar alkohol: ${count((v) => v.alcohol === "yes")} (register ${count((v) => v.alcoholSource === "register")}), öppettider: ${count((v) => v.hours)}, mycket lövskugga: ${count((v) => v.treeShade >= 50)}, tider för lövskugga: ${count((v) => v.leaf)}`);
+console.log(`  antal sidor: ${[1, 2, 3, 4].map((n) => `${n}: ${count((v) => (v.sides?.length ?? 0) + 1 === n)}`).join(", ")}`);
+console.log(`  bekräftad uteservering: ${count((v) => v.outdoorSource)} (OSM ${count((v) => v.outdoorSource === "osm")}, register ${count((v) => v.outdoorSource === "register")}), tillstånd bara inomhus: ${count((v) => v.indoorPermit)}`);
+console.log(`  serverar alkohol: ${count((v) => v.alcohol === "yes")} (register ${count((v) => v.alcoholSource === "register")}), öppettider: ${count((v) => v.hours)}, mycket lövskugga: ${count((v) => v.treeShade >= 50)}, tider för lövskugga: ${count((v) => v.leaf || v.sides?.some((s) => s.leaf))}`);
 console.log(`Skrev data/app/venues.json (${(venuesText.length / 1024).toFixed(0)} kB) och data/app/city.json (${(cityText.length / 1024).toFixed(0)} kB)`);

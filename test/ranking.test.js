@@ -4,10 +4,11 @@ import { groupOf, matches, pickTop, searchKey, sorted } from "../src/ranking.js"
 import { cloudGradient, hourMarks, positionIn, sliderRange, sunGradient } from "../src/timeline.js";
 import { verdict } from "../src/place.js";
 import { metaText, timeText } from "../src/rows.js";
+import { momentOf } from "../src/day.js";
 
-const entry = (name, { left = 0, stay = left, status = left ? "sun" : "shade", next = null, distance = null, open = null, favorite = false, leafShade = 0, leafUntil = null, ...venue } = {}) => ({
-  venue: { id: name, name, source: "fasad", outdoorSource: "osm", x: 0, y: 0, ...venue },
-  moment: { status, left, stay, next, until: null },
+const entry = (name, { left = 0, part = false, stay = left, status = left ? "sun" : "shade", next = null, distance = null, open = null, favorite = false, leafShade = 0, leafUntil = null, ...venue } = {}) => ({
+  venue: { id: name, name, source: "fasad", outdoorSource: "osm", x: 0, y: 0, sides: [{ label: null }], ...venue },
+  moment: { status, left, stay, next, until: null, part, nextSide: next ? 0 : -1, sides: [{ status }] },
   distance,
   open,
   favorite,
@@ -46,6 +47,11 @@ test("lövskuggans klockslag står på raden och i beskedet", () => {
   assert.match(metaText(e), /trolig lövskugga till 18:45$/);
   assert.doesNotMatch(metaText(e), /mycket lövskugga/);
   assert.match(verdict(e, {}).detail, /Till 18:45 skymmer löv troligen solen\.$/);
+});
+
+test("sol på alla sidor går före sol på en sida", () => {
+  const list = [entry("en sida", { left: 300, part: true, sides: [{ label: "norr" }, { label: "söder" }] }), entry("alla sidor", { left: 60 })];
+  assert.deepEqual(best(list), ["alla sidor", "en sida"]);
 });
 
 test("nära mig: ett säkert ställe får ligga lite längre bort", () => {
@@ -111,7 +117,7 @@ test("moln utan prognos ritas inte", () => {
 });
 
 test("beskedet i alla lägen", () => {
-  const say = (moment, o) => verdict({ moment }, o);
+  const say = (moment, o) => verdict({ venue: { sides: [{ label: null }] }, moment: { nextSide: moment.next ? 0 : -1, sides: [moment], ...moment } }, o);
   const house = (own, extra) => ({ own, distance: 42.6, building: { name: null, street: "Skolgatan", ...extra } });
   const sun = { status: "sun", until: 730, stay: 130 };
   assert.deepEqual(say(sun, { nextBlocker: house(false) }), { title: "Sol till 12:10", detail: "2 h 10 min kvar. Sedan skuggar ett hus på Skolgatan, 43 m bort." });
@@ -130,4 +136,37 @@ test("beskedet i alla lägen", () => {
     detail: "I morgon är det sol 10:00–11:00 och 11:40–12:40.",
   });
   assert.match(say({ status: "night", next: null }).detail, /når solen inte hit/);
+});
+
+test("beskedet och raden när serveringen kan ligga på flera sidor", () => {
+  const labels = ["Kalendegatan", "Stora Nygatan", "söder"];
+  const day = (minutes, ...lists) => {
+    const moment = momentOf(lists, { altitudeDeg: 30 }, minutes);
+    const e = entry("a", { sides: labels.slice(0, lists.length).map((label) => ({ label })) });
+    Object.assign(e, { moment });
+    return { ...verdict(e, {}), row: metaText(e), time: timeText(e) };
+  };
+  assert.deepEqual(day(610, [[600, 700]], [[800, 900]]), {
+    title: "Sol på en sida",
+    detail: "Mot Kalendegatan till 11:40. Skugga mot Stora Nygatan.",
+    row: "sol bara mot Kalendegatan",
+    time: "till 11:40",
+  });
+  assert.deepEqual(day(500, [[600, 700]], [[550, 590]]), {
+    title: "Skugga till 09:10",
+    detail: "Husen runt om skuggar. Sedan sol mot Stora Nygatan i 40 min.",
+    row: "först mot Stora Nygatan",
+    time: "från 09:10",
+  });
+  // Klockslaget gäller den första sidan som tappar solen.
+  assert.deepEqual(day(610, [[600, 700]], [[600, 660]]), {
+    title: "Sol till 11:00",
+    detail: "50 min kvar. Sedan kommer skuggan mot Stora Nygatan, senare mot resten.",
+    row: "",
+    time: "till 11:00",
+  });
+  const two = day(610, [[600, 700]], [[600, 660]], []);
+  assert.equal(two.title, "Sol på 2 av 3 sidor");
+  assert.equal(two.detail, "Mot Kalendegatan och Stora Nygatan som längst till 11:40. Skugga mot söder.");
+  assert.equal(two.row, "sol bara mot Kalendegatan och Stora Nygatan");
 });

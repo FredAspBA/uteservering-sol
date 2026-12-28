@@ -48,7 +48,7 @@ hur länge solen stannar. Var gästerna sitter är oftast en uppskattning.
 ## Capabilities and Constraints
 
 - Täcker centrala Malmö + Västra hamnen, Kirseberg, Limhamn, Slottsstaden, Fridhem, Erikslust,
-  Fågelbacken, Nobel, Dalaplan — 1116 ställen.
+  Fågelbacken, Nobel, Dalaplan — 1093 ställen.
 - Sol/skugga ur en förberäknad horisontprofil per ställe (hus inom 2 km,
   även det egna). Träd ger en varning, ibland med ungefärliga klockslag,
   men ändrar inte soltiderna. Markiser, parasoller och markhöjd räknas inte.

@@ -48,14 +48,14 @@ test("andelen lövskugga är rimlig", () => {
 });
 
 test("tiderna för lövskugga är hela och bara satta där läget är känt", () => {
-  const timed = venues.filter((v) => v.leaf);
+  const timed = venues.flatMap((v) => v.sides.filter((s) => s.leaf).map((s) => ({ name: v.name, source: v.source, leaf: s.leaf })));
   assert.ok(timed.length > venues.length * 0.2, `${timed.length} ställen`);
   none(timed.filter((v) => v.source === "osaker" || v.leaf.length !== 2 * LEAF_BINS).map((v) => v.name));
   none(timed.filter((v) => v.leaf.some((deg, i) => deg > 58 || (i % 2 && deg < v.leaf[i - 1]))).map((v) => v.name));
 });
 
 test("varje horisont har 280 byte", () => {
-  none(venues.filter((v) => v.horizon.length !== BINS || BINS !== 280).map((v) => `${v.id}: ${v.horizon.length}`));
+  none(venues.filter((v) => BINS !== 280 || v.sides.some((s) => s.horizon.length !== BINS)).map((v) => v.id));
 });
 
 test("öppettiderna har sju dagar med rimliga tider", () => {
@@ -78,9 +78,17 @@ test("varje säker plats ligger inom 120 m från stället", () => {
   none(far.map(({ v, d }) => `${v.id} ${v.name}: ${d.toFixed(0)} m`));
 });
 
+test("sidorna har olika namn, och bara osäkra lägen saknar sidor", () => {
+  const several = venues.filter((v) => v.sides.length > 1);
+  none(several.filter((v) => v.source !== "fasad" || new Set(v.sides.map((s) => s.label)).size !== v.sides.length || !v.sides.every((s) => s.label)).map((v) => `${v.id} ${v.name}: ${v.sides.map((s) => s.label)}`));
+  // Alla eller inga vore ett fel i seat-position.js.
+  assert.ok(several.length > venues.length * 0.2 && several.length < venues.length * 0.7, `${several.length} ställen med flera sidor`);
+});
+
 test("ingen plats framför en fasad ligger inne i ett hus", () => {
   const inside = [];
-  for (const v of venues.filter((v) => v.source === "fasad")) {
+  const seats = venues.filter((v) => v.source === "fasad").flatMap((v) => v.sides.map(({ x, y }) => ({ id: v.id, name: v.name, x, y })));
+  for (const v of seats) {
     for (const b of city.buildings.query(v.x, v.y, v.x, v.y)) {
       if (!pointInRings(v.x, v.y, b.rings)) continue;
       let edge = Infinity;

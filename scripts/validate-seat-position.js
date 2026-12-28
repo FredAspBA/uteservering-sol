@@ -9,6 +9,10 @@
 //      ytan. Hur långt ifrån hamnar gissningen, och hur ofta blir
 //      sol/skugga densamma?
 //
+// Appen visar solen för varje tänkbar sida av huset (seat.sides). Därför mäts
+// även hur ofta rätt gata finns med bland sidorna, och hur ofta svaret stämmer
+// när alla sidor är överens.
+//
 // Båda jämförs med den gamla metoden (punkten inne i huset, det egna huset
 // borträknat), räknat över alla soltimmar fyra dagar på säsongen.
 
@@ -48,6 +52,7 @@ const newHorizon = (seat) => asBytes(venueHorizon(seat, city.buildings));
 const agreement = (a, b) => moments.filter((s) => statusAt(a, s) === statusAt(b, s)).length / moments.length;
 const sunShare = (h) => moments.filter((s) => statusAt(h, s) === "sun").length / moments.length;
 const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+const sidesOf = (seat) => [seat, ...(seat.sides ?? [])];
 const pct = (v) => `${(100 * v).toFixed(1)} %`;
 
 // ---------- A: gatan ----------
@@ -55,6 +60,8 @@ const norm = (s) => (s || "").toLowerCase().trim();
 let right = 0;
 let wrong = 0;
 let none = 0;
+let among = 0;
+let sideCount = 0;
 const oldAgree = [];
 const newAgree = [];
 for (const v of venues) {
@@ -65,11 +72,15 @@ for (const v of venues) {
   if (!guess.street) none++;
   else if (norm(guess.street) === norm(v.addrStreet)) right++;
   else wrong++;
+  const streets = sidesOf(guess).map((s) => norm(s.street));
+  sideCount += streets.length;
+  if (streets.includes(norm(v.addrStreet))) among++;
   const t = newHorizon(truth);
   oldAgree.push(agreement(oldHorizon(v), t));
   newAgree.push(agreement(newHorizon(guess), t));
 }
 console.log(`A. Rätt gata utan att se adressen: ${right} av ${right + wrong + none} (${pct(right / (right + wrong + none))}), fel gata ${wrong}, ingen gata ${none}`);
+console.log(`   Rätt gata bland sidorna: ${among} (${pct(among / oldAgree.length)}), ${(sideCount / oldAgree.length).toFixed(2)} sidor per ställe`);
 console.log(`   Samma sol/skugga som framför adressgatans fasad: gamla metoden ${pct(mean(oldAgree))}, blind gissning ${pct(mean(newAgree))}`);
 
 // ---------- B: inritade ytor ----------
@@ -77,6 +88,8 @@ assignSeatings(city.seatings, venues);
 const dists = [];
 const oldB = [];
 const newB = [];
+let agreed = 0;
+let agreedRight = 0;
 for (const s of city.seatings) {
   const v = s.venueId && venues.find((x) => x.id === s.venueId);
   if (!v) continue;
@@ -85,11 +98,19 @@ for (const s of city.seatings) {
   dists.push(Math.hypot(guess.x - s.x, guess.y - s.y));
   oldB.push(agreement(oldHorizon(v), truth));
   newB.push(agreement(newHorizon(guess), truth));
+  const sides = sidesOf(guess).map(newHorizon);
+  for (const m of moments) {
+    const statuses = new Set(sides.map((h) => statusAt(h, m)));
+    if (statuses.size > 1) continue;
+    agreed++;
+    if (statuses.has(statusAt(truth, m))) agreedRight++;
+  }
   console.log(`   ${v.name}: ${dists.at(-1).toFixed(1)} m ifrån, ${guess.source}. Rätt sol/skugga: gammal ${pct(oldB.at(-1))}, ny ${pct(newB.at(-1))}`);
 }
 dists.sort((a, b) => a - b);
 console.log(`B. ${dists.length} inritade ytor. Median ${dists[dists.length >> 1]?.toFixed(1)} m ifrån. Rätt sol/skugga: gammal ${pct(mean(oldB))}, ny ${pct(mean(newB))}`);
 
+console.log(`   Alla sidor överens ${pct(agreed / (moments.length * dists.length))} av tiden, och då rätt i ${pct(agreedRight / agreed)}`);
 console.log(`   Solandel på alla ${city.seatings.length} inritade ytor: ${pct(mean(city.seatings.map((s) => sunShare(newHorizon(s)))))}`);
 
 // ---------- Hela listan ----------

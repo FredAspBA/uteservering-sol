@@ -3,12 +3,12 @@
 /**
  * @typedef {{
  *   venue: import("./venues.js").Venue,
- *   moment: ReturnType<import("./day.js").momentIn>,
+ *   moment: ReturnType<import("./day.js").momentOf>,
  *   open: ReturnType<import("./hours.js").openAt>,
  *   distance: number|null,
  *   favorite: boolean,
  *   leafShade: number,   // procent av solen bakom träd, 0 när träden är kala
- *   leaves: number[][],  // när löv troligen skymmer solen, [från, till]
+ *   leaves: number[][],  // när löv troligen skymmer solen på varje sida som har den, [från, till]
  *   leafUntil: number|null, // skymmer löv den troligen vid den valda tiden? Till när
  *   search: string,
  * }} Entry
@@ -49,7 +49,7 @@ const leafDoubt = (e) => (isLeafy(e) || e.leafUntil !== null ? 1 : 0);
 
 /** Hur säkert är det att man faktiskt kan sätta sig där, i den solen? Lägre är bättre. */
 function doubt(e) {
-  return (e.open?.open === false ? 2 : 0) + (e.venue.outdoorSource ? 0 : 1) + unplaced(e) + leafDoubt(e);
+  return (e.open?.open === false ? 2 : 0) + (e.venue.outdoorSource ? 0 : 1) + unplaced(e) + leafDoubt(e) + (e.moment.part ? 1 : 0);
 }
 
 // Så mycket längre får man gå till ett säkert ställe än till ett osäkert.
