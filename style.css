@@ -478,14 +478,35 @@ a {
   cursor: grabbing;
 }
 
+/* Spans the full map width so the zoom buttons can sit at the right edge.
+   The strip itself lets touches through to the canvas; only the buttons
+   take them. */
 .map-controls {
   position: absolute;
   top: 0.6rem;
   left: 0.6rem;
+  right: 0.6rem;
+  padding-right: calc(44px + 0.5rem);
   display: flex;
   align-items: center;
   gap: 0.5rem;
   z-index: 1;
+  pointer-events: none;
+}
+
+.map-controls button {
+  pointer-events: auto;
+  /* Quick repeated taps must not trigger the browser's double-tap zoom. */
+  touch-action: manipulation;
+}
+
+.map-zoom {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
 }
 
 /* [hidden] must win over the display:block/flex rules above — an
@@ -499,7 +520,8 @@ a {
   display: none;
 }
 
-#map-locate-button {
+#map-locate-button,
+.map-zoom button {
   min-height: 44px;
   min-width: 44px;
   padding: 0.5rem 0.75rem;
@@ -512,9 +534,29 @@ a {
   white-space: nowrap;
 }
 
+.map-zoom button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
 #map-locate-button:hover:not(:disabled) {
   border-color: var(--color-sun);
   color: var(--color-sun-strong);
+}
+
+/* Touch screens keep :hover on the last tapped button, which would leave a
+   zoom button looking selected. */
+@media (hover: hover) {
+  .map-zoom button:hover:not([aria-disabled="true"]) {
+    border-color: var(--color-sun);
+    color: var(--color-sun-strong);
+  }
+}
+
+.map-zoom button[aria-disabled="true"] {
+  color: var(--color-ink-muted);
+  cursor: default;
 }
 
 #map-locate-button:disabled {
@@ -528,6 +570,11 @@ a {
   background: color-mix(in srgb, var(--color-bg) 80%, transparent);
   padding: 0.2rem 0.4rem;
   border-radius: var(--radius);
+}
+
+/* Without text only the padded background is left, as a small dark dot. */
+#map-locate-status:empty {
+  display: none;
 }
 
 .iso-hero-caption {

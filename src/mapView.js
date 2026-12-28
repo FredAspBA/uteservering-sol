@@ -18,7 +18,8 @@ const MALMO_CENTER = [55.605, 13.0038];
 const NEIGHBOURHOOD_RADIUS_M = 1000; // spec §2 "Standardvy": ~1 km, not full coverage
 const MIN_RADIUS_M = 200; // tightest zoom-in
 const MAX_RADIUS_M = 6000; // zoomed out to roughly the whole coverage area
-const ZOOM_STEP = 0.85;
+const ZOOM_STEP = 0.85; // one wheel tick
+const BUTTON_ZOOM_STEP = ZOOM_STEP ** 3; // four presses from the standard view to either limit
 const CLICK_HIT_RADIUS_PX = 14;
 const PADDING_PX = 20;
 const DRAG_CLICK_SUPPRESS_PX = 5; // cumulative pointer movement beyond this means "drag", not "click"
@@ -33,10 +34,22 @@ function makeProjector(originLon, originLat) {
   };
 }
 
+/** Adds the bbox that encloses every item to a grid index, for queryVisible(). */
+function withBounds(index) {
+  const bounds = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const { bbox } of index.list) {
+    bounds[0] = Math.min(bounds[0], bbox[0]);
+    bounds[1] = Math.min(bounds[1], bbox[1]);
+    bounds[2] = Math.max(bounds[2], bbox[2]);
+    bounds[3] = Math.max(bounds[3], bbox[3]);
+  }
+  return { ...index, bounds };
+}
+
 /**
  * @param {HTMLCanvasElement} canvas
  * @param {HTMLElement} controlsEl - empty container this module populates
- *   with its own "Visa mig" button + status text (task 6).
+ *   with its own "Visa mig" button + status text (task 6) and zoom buttons.
  * @param {{ onSelectTerrace: (terraceId: string) => void }} callbacks
  * @returns {{
  *   setData: (data: { buildings: object, entries: Array, focusedTerraceId: string|null }) => void,
@@ -61,12 +74,15 @@ export function createMapView(canvas, controlsEl, { onSelectTerrace } = {}) {
       entry,
       bbox: terraceBbox(entry.terrace),
     }));
-    return { list, grid: buildGrid(list) };
+    return withBounds({ list, grid: buildGrid(list) });
   }
 
   function setData({ buildings, entries, focusedTerraceId }) {
+    // The search field and filters work from the first paint, so this can be
+    // called before the building data has arrived.
+    if (!buildings) return;
     scene = {
-      buildings,
+      buildings: withBounds(buildings),
       entries,
       focusedTerraceId,
       terraceIndex: buildTerraceIndex(entries),
@@ -86,16 +102,39 @@ export function createMapView(canvas, controlsEl, { onSelectTerrace } = {}) {
     scene.focusedTerraceId = terraceId;
   }
 
+  /** Centres the map on a terrace and keeps the zoom the user has chosen.
+   * The ~1 km standard view (spec §2) is the viewport's initial value, so it
+   * only applies until someone zooms. */
   function panTo(terraceId) {
     if (!scene) return;
     const entry = scene.entries.find((e) => e.terrace.id === terraceId);
     if (!entry) return;
     const [lon, lat] = entry.terrace.point.geometry.coordinates;
-    viewport = { lon, lat, radiusMeters: NEIGHBOURHOOD_RADIUS_M };
+    viewport = { ...viewport, lon, lat };
   }
 
-  function viewportBboxDeg() {
-    return pointBboxMeters({ geometry: { coordinates: [viewport.lon, viewport.lat] } }, viewport.radiusMeters);
+  function pxPerMeter(radiusMeters) {
+    const side = Math.min(canvas.clientWidth, canvas.clientHeight);
+    return (side - PADDING_PX * 2) / (radiusMeters * 2);
+  }
+
+  /** Everything the canvas shows. The canvas is wider than it is high, so this
+   * reaches well past radiusMeters sideways. The margin keeps a dot whose
+   * centre is just outside the edge both drawn and clickable. */
+  function visibleBboxDeg() {
+    const scale = pxPerMeter(viewport.radiusMeters);
+    const halfWidth = (canvas.clientWidth / 2 + CLICK_HIT_RADIUS_PX) / scale;
+    const halfHeight = (canvas.clientHeight / 2 + CLICK_HIT_RADIUS_PX) / scale;
+    const { metersToDeg } = makeProjector(viewport.lon, viewport.lat);
+    return [...metersToDeg(-halfWidth, -halfHeight), ...metersToDeg(halfWidth, halfHeight)];
+  }
+
+  /** queryNearby() walks every grid cell in the bbox, and zoomed out most of
+   * the visible ones lie outside the city, so only look where there is data. */
+  function queryVisible(index) {
+    const [minX, minY, maxX, maxY] = visibleBboxDeg();
+    const [dataMinX, dataMinY, dataMaxX, dataMaxY] = index.bounds;
+    return queryNearby(index, [Math.max(minX, dataMinX), Math.max(minY, dataMinY), Math.min(maxX, dataMaxX), Math.min(maxY, dataMaxY)]);
   }
 
   function drawBuildingOutline(ctx, toScreen, feature) {
@@ -157,6 +196,10 @@ export function createMapView(canvas, controlsEl, { onSelectTerrace } = {}) {
 
   function render({ statusColorFor }) {
     lastStatusColorFor = statusColorFor;
+    // aria-disabled rather than disabled: a disabled button drops keyboard
+    // focus the moment the limit is reached.
+    zoomInButton.setAttribute("aria-disabled", String(viewport.radiusMeters <= MIN_RADIUS_M));
+    zoomOutButton.setAttribute("aria-disabled", String(viewport.radiusMeters >= MAX_RADIUS_M));
     resizeForDpr();
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
@@ -168,20 +211,18 @@ export function createMapView(canvas, controlsEl, { onSelectTerrace } = {}) {
     }
 
     const projector = makeProjector(viewport.lon, viewport.lat);
-    const scale = Math.min(w, h) / (viewport.radiusMeters * 2) * (1 - PADDING_PX * 2 / Math.min(w, h));
+    const scale = pxPerMeter(viewport.radiusMeters);
     const toScreen = (lon, lat) => {
       const [mx, my] = projector.toMeters(lon, lat);
       return { x: w / 2 + mx * scale, y: h / 2 - my * scale };
     };
 
-    const bbox = viewportBboxDeg();
-
     ctx.strokeStyle = getComputedStyle(canvas).getPropertyValue("--color-surface-border").trim() || "#3c3c35";
     ctx.lineWidth = 1;
-    const nearbyBuildings = queryNearby(scene.buildings, bbox);
+    const nearbyBuildings = queryVisible(scene.buildings);
     for (const b of nearbyBuildings) drawBuildingOutline(ctx, toScreen, b.feature);
 
-    const nearbyTerraces = queryNearby(scene.terraceIndex, bbox);
+    const nearbyTerraces = queryVisible(scene.terraceIndex);
     for (const item of nearbyTerraces) {
       drawTerracePoint(ctx, toScreen, item.entry, statusColorFor, item.entry.terrace.id === scene.focusedTerraceId);
     }
@@ -193,24 +234,83 @@ export function createMapView(canvas, controlsEl, { onSelectTerrace } = {}) {
     }
   }
 
-  let dragState = null; // { startClientX, startClientY, startLon, startLat, lastClientX, lastClientY, distancePx }
-  // Cumulative pointer movement (px) of the most recently completed drag.
-  // Set by pointerup/pointercancel and read by the click handler — the
-  // synthetic `click` event fires *after* pointerup clears dragState, so
-  // this has to live outside dragState rather than inside it.
+  // Fingers (or the mouse) currently down on the canvas: pointerId -> {x, y}
+  // in canvas px. One pointer pans, two pinch-zoom, any further ones are
+  // ignored.
+  const pointers = new Map();
+  // Viewport and pointer positions the ongoing gesture is measured from.
+  // Retaken every time a pointer lands or lifts, so the map stays put when a
+  // pan becomes a pinch or the other way round.
+  let gesture = null; // { viewport, span }
+  let gestureDistance = 0; // cumulative pointer movement (px) since the first pointer landed
+  // gestureDistance of the most recently completed gesture. Read by the click
+  // handler — the synthetic `click` event fires *after* pointerup, when the
+  // gesture itself is already over.
   let lastDragDistance = 0;
+
+  function canvasPoint(ev) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+  }
+
+  /** Midpoint of the active pointers and the distance between them. A single
+   * pointer gets a constant spread, which makes a pan the special case of a
+   * pinch that never changes the zoom. */
+  function pointerSpan() {
+    const [a, b = a] = pointers.values();
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, spread: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
+  }
+
+  function startGesture() {
+    gesture = { viewport, span: pointerSpan() };
+  }
+
+  function clampRadius(radiusMeters) {
+    return Math.min(MAX_RADIUS_M, Math.max(MIN_RADIUS_M, radiusMeters));
+  }
+
+  /** The viewport that keeps whatever `start` showed at `from` under `to`. */
+  function anchoredViewport(start, from, to, radiusMeters) {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const startScale = pxPerMeter(start.radiusMeters);
+    const scale = pxPerMeter(radiusMeters);
+    const mx = (from.x - w / 2) / startScale - (to.x - w / 2) / scale;
+    const my = (to.y - h / 2) / scale - (from.y - h / 2) / startScale;
+    const [lon, lat] = makeProjector(start.lon, start.lat).metersToDeg(mx, my);
+    return { lon, lat, radiusMeters };
+  }
+
+  // A pinch sends pointermove from both fingers and a full redraw of the
+  // whole coverage area is slow, so redraw at most once per frame.
+  let renderQueued = false;
+  function queueRender() {
+    if (renderQueued) return;
+    renderQueued = true;
+    requestAnimationFrame(() => {
+      renderQueued = false;
+      render({ statusColorFor: lastStatusColorFor });
+    });
+  }
+
+  function zoomBy(factor) {
+    if (!scene) return;
+    viewport = { ...viewport, radiusMeters: clampRadius(viewport.radiusMeters * factor) };
+    if (pointers.size) startGesture();
+    queueRender();
+  }
 
   canvas.addEventListener("pointerdown", (ev) => {
     if (!scene) return;
-    dragState = {
-      startClientX: ev.clientX,
-      startClientY: ev.clientY,
-      startLon: viewport.lon,
-      startLat: viewport.lat,
-      lastClientX: ev.clientX,
-      lastClientY: ev.clientY,
-      distancePx: 0,
-    };
+    // A primary pointer means no other finger is down, so anything still
+    // listed is a leftover whose pointerup never arrived. Without this it
+    // would turn every later pan into a pinch.
+    if (ev.isPrimary) pointers.clear();
+    if (pointers.size === 2) return;
+    if (pointers.size === 0) gestureDistance = 0;
+    pointers.set(ev.pointerId, canvasPoint(ev));
+    if (pointers.size === 2) gestureDistance = Infinity; // a pinch never counts as a click
+    startGesture();
     try {
       canvas.setPointerCapture(ev.pointerId);
     } catch {
@@ -221,49 +321,36 @@ export function createMapView(canvas, controlsEl, { onSelectTerrace } = {}) {
   });
 
   canvas.addEventListener("pointermove", (ev) => {
-    if (!dragState) return;
-    dragState.distancePx += Math.hypot(ev.clientX - dragState.lastClientX, ev.clientY - dragState.lastClientY);
-    dragState.lastClientX = ev.clientX;
-    dragState.lastClientY = ev.clientY;
-    const dxPx = ev.clientX - dragState.startClientX;
-    const dyPx = ev.clientY - dragState.startClientY;
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
-    const scale = (Math.min(w, h) / (viewport.radiusMeters * 2)) * (1 - (PADDING_PX * 2) / Math.min(w, h));
-    const projector = makeProjector(dragState.startLon, dragState.startLat);
-    const [mx, my] = [-dxPx / scale, dyPx / scale];
-    const [newLon, newLat] = projector.metersToDeg(mx, my);
-    viewport = { lon: newLon, lat: newLat, radiusMeters: viewport.radiusMeters };
-    render({ statusColorFor: lastStatusColorFor });
+    const previous = pointers.get(ev.pointerId);
+    if (!previous || canvas.hidden) return;
+    const point = canvasPoint(ev);
+    gestureDistance += Math.hypot(point.x - previous.x, point.y - previous.y);
+    pointers.set(ev.pointerId, point);
+    const span = pointerSpan();
+    const radiusMeters = clampRadius((gesture.viewport.radiusMeters * gesture.span.spread) / span.spread);
+    viewport = anchoredViewport(gesture.viewport, gesture.span, span, radiusMeters);
+    queueRender();
   });
 
-  function endDrag(ev) {
-    if (dragState) {
-      // releasePointerCapture can throw (e.g. the browser already released
-      // capture implicitly before pointerup fires, per spec) — that must
-      // never stop lastDragDistance/dragState below from resetting, or
-      // click-to-select stays permanently blocked for the rest of the
-      // page session (dragState would never go back to null).
-      try {
-        canvas.releasePointerCapture(ev.pointerId);
-      } catch {
-        // best-effort; nothing to clean up if capture was already gone.
-      }
-      lastDragDistance = dragState.distancePx;
+  function endPointer(ev) {
+    if (!pointers.delete(ev.pointerId)) return;
+    if (pointers.size) startGesture();
+    else lastDragDistance = gestureDistance;
+    try {
+      canvas.releasePointerCapture(ev.pointerId);
+    } catch {
+      // Best-effort: the browser may already have released capture itself.
     }
-    dragState = null;
   }
-  canvas.addEventListener("pointerup", endDrag);
-  canvas.addEventListener("pointercancel", endDrag);
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
 
   canvas.addEventListener(
     "wheel",
     (ev) => {
       if (!scene) return;
       ev.preventDefault();
-      const factor = ev.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP;
-      viewport = { ...viewport, radiusMeters: Math.min(MAX_RADIUS_M, Math.max(MIN_RADIUS_M, viewport.radiusMeters * factor)) };
-      render({ statusColorFor: lastStatusColorFor });
+      zoomBy(ev.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP);
     },
     { passive: false }
   );
@@ -276,6 +363,22 @@ export function createMapView(canvas, controlsEl, { onSelectTerrace } = {}) {
   locateStatus.id = "map-locate-status";
   controlsEl.appendChild(locateButton);
   controlsEl.appendChild(locateStatus);
+
+  function createZoomButton(id, label, iconPath, factor) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.id = id;
+    button.setAttribute("aria-label", label);
+    button.innerHTML = `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="${iconPath}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>`;
+    button.addEventListener("click", () => zoomBy(factor));
+    return button;
+  }
+  const zoomInButton = createZoomButton("map-zoom-in-button", "Zooma in", "M3 8 H13 M8 3 V13", BUTTON_ZOOM_STEP);
+  const zoomOutButton = createZoomButton("map-zoom-out-button", "Zooma ut", "M3 8 H13", 1 / BUTTON_ZOOM_STEP);
+  const zoomGroup = document.createElement("div");
+  zoomGroup.className = "map-zoom";
+  zoomGroup.append(zoomInButton, zoomOutButton);
+  controlsEl.appendChild(zoomGroup);
 
   let userPosition = null; // { lon, lat } | null — never persisted, spec §4
 
@@ -314,10 +417,10 @@ export function createMapView(canvas, controlsEl, { onSelectTerrace } = {}) {
   });
 
   canvas.addEventListener("click", (ev) => {
-    if (!scene || dragState) return;
+    if (!scene || pointers.size) return;
     // A completed drag's release fires a synthetic `click` after pointerup
-    // has already cleared dragState, so that check alone never catches it —
-    // lastDragDistance (set by endDrag, read here) is what actually
+    // has already emptied pointers, so that check alone never catches it —
+    // lastDragDistance (set by endPointer, read here) is what actually
     // distinguishes "this click ended a drag" from "this was a plain click".
     if (lastDragDistance > DRAG_CLICK_SUPPRESS_PX) return;
     const rect = canvas.getBoundingClientRect();
@@ -325,14 +428,13 @@ export function createMapView(canvas, controlsEl, { onSelectTerrace } = {}) {
     const clickY = ev.clientY - rect.top;
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
-    const scale = (Math.min(w, h) / (viewport.radiusMeters * 2)) * (1 - (PADDING_PX * 2) / Math.min(w, h));
+    const scale = pxPerMeter(viewport.radiusMeters);
     const projector = makeProjector(viewport.lon, viewport.lat);
     const toScreen = (lon, lat) => {
       const [mx, my] = projector.toMeters(lon, lat);
       return { x: w / 2 + mx * scale, y: h / 2 - my * scale };
     };
-    const bbox = viewportBboxDeg();
-    const nearby = queryNearby(scene.terraceIndex, bbox);
+    const nearby = queryVisible(scene.terraceIndex);
     let closest = null;
     let closestDistPx = CLICK_HIT_RADIUS_PX;
     for (const item of nearby) {
