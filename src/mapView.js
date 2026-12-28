@@ -16,10 +16,10 @@ import { buildGrid, queryNearby, pointBboxMeters } from "./shadow.js";
 const MALMO_CENTER = [55.605, 13.0038];
 
 const NEIGHBOURHOOD_RADIUS_M = 1000; // spec §2 "Standardvy": ~1 km, not full coverage
-const MIN_RADIUS_M = 200; // tightest zoom-in
+const MIN_RADIUS_M = 25; // tightest zoom-in: one city block, so neighbouring dots come apart
 const MAX_RADIUS_M = 6000; // zoomed out to roughly the whole coverage area
 const ZOOM_STEP = 0.85; // one wheel tick
-const BUTTON_ZOOM_STEP = ZOOM_STEP ** 3; // four presses from the standard view to either limit
+const BUTTON_ZOOM_STEP = ZOOM_STEP ** 3; // four presses from the standard view to fully out, eight to fully in
 const CLICK_HIT_RADIUS_PX = 14;
 const PADDING_PX = 20;
 const DRAG_CLICK_SUPPRESS_PX = 5; // cumulative pointer movement beyond this means "drag", not "click"

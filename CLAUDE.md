@@ -22,9 +22,6 @@ riktiga byggnaders läge och höjd — inte bara om solen är uppe.
 
 Prioriterat överst. Bocka av / ta bort rader när de är gjorda.
 
-- [ ] **Prova kartans nypzoom på en riktig telefon** (iPhone/Safari och
-      gärna Android). Provad 2026-12-28 med simulerad touch i Chrome vid
-      375 px, inte på en fysisk skärm.
 - [ ] **Synka in Fredriks OSM-taggningar.** Fredrik taggar löpande i OSM
       (konto `FredAspBark`) — hittills bl.a. `alcohol=yes` på Hygge Mat & Bar.
       De kommer in med den månatliga `refresh-data.yml`-körningen (kan också
@@ -100,7 +97,7 @@ Deploy = `git add -A && git commit && git push` (Pages bygger om automatiskt).
   returnerar `{setData, render, panTo, hasScene}`. Ritar byggnader rakt
   uppifrån (linjer, ingen extrudering) + statusfärgade terrasspunkter
   (`STATUS_COLORS`, exporterad från `app.js`), med pan/zoom/klick-för-
-  att-fokusera och "Visa mig"-positionsprick. Zoom (200–6000 m radie) med
+  att-fokusera och "Visa mig"-positionsprick. Zoom (25–6000 m radie) med
   mushjul, nyp med två fingrar eller plus-/minusknapparna, som ligger i
   `#map-controls` och därför göms med den i Byggnader-läget. Öppnar på
   1000 m; `panTo()` flyttar bara mittpunkten och behåller zoomen. Hela den
