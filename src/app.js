@@ -1,4 +1,5 @@
 import { loadData } from "./dataLoad.js";
+import { yieldToBrowser } from "./yieldToBrowser.js";
 import { computeShading } from "./shadow.js";
 import { getSunInfo } from "./sun.js";
 import { getVoteForView, recordVote, getAllVotes, clearAllVotes, exportVotesAsJson } from "./votes.js";
@@ -711,22 +712,15 @@ function renderResults() {
   terraceNamesList.replaceChildren(options);
 }
 
-// A full recompute of all ~900 terraces measures ~150ms after the spatial-
-// grid and ray-pre-filter optimizations in shadow.js, so chunked yielding
-// is only a light safety valve for much slower devices, not a necessity.
+// En full omberäkning av alla ~1 200 terrasser mäter ~24 ms sedan
+// shadow.js blev turf-fri (2026-12-28; var ~99 ms före, och ~150 ms innan
+// rutnätsindexet och stråleförfiltreringen). Chunkad yielding är alltså en
+// lätt säkerhetsventil för mycket långsammare enheter, inte en nödvändighet.
 //
-// The yield itself uses MessageChannel rather than setTimeout(0) on
-// purpose: browsers clamp setTimeout in BACKGROUND tabs to >=1000ms per
-// tick — see the original note in this file's git history for the
-// measured 40-70s regression that caused.
+// yieldToBrowser() låg här tidigare och bor nu i ./yieldToBrowser.js, som
+// src/dataLoad.js också använder. Motiveringen till MessageChannel framför
+// setTimeout(0) står där.
 const CHUNK_SIZE = 100;
-const yieldChannel = new MessageChannel();
-function yieldToBrowser() {
-  return new Promise((resolve) => {
-    yieldChannel.port1.onmessage = () => resolve();
-    yieldChannel.port2.postMessage(null);
-  });
-}
 
 let computeGeneration = 0;
 

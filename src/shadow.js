@@ -37,6 +37,32 @@ const EMPTY_BUILDING_SET = new Set();
 // ~60s load down to a few seconds.
 const GRID_CELL_DEG = 0.001;
 
+// Hur många byggnader som hinner behandlas mellan två yields i den chunkade
+// laddningsvägen (se prepareBuildingsChunked()).
+//
+// Uppmätt i Chromium mot de riktiga 25 281 byggnaderna, median av fem
+// körningar med varm JIT. "Telefon" = längsta biten gånger fem:
+//
+//   bitstorlek   totaltid   yields   längsta bit   telefon
+//   synkront        22 ms        0       21,7 ms    109 ms  <- lång uppgift
+//   2500            39 ms       40        2,6 ms     13 ms
+//   5000            19 ms       20        3,0 ms     15 ms
+//   10000           19 ms        8        4,8 ms     24 ms
+//   20000           19 ms        4        6,3 ms     32 ms
+//
+// Varje yield kostar ~1,4 ms i en riktig browser (tur genom händelsekön),
+// vilket är varför 2500 kostar 20 ms extra utan att ge kortare bitar än
+// 5000. Över 5000 börjar bitarna växa utan att något vinns. Gå inte under
+// 5000 — 1000 mätte 152 ms totalt, nästan allt yield-overhead.
+const PREPARE_CHUNK_SIZE = 5000;
+
+/** Kör en stegvis generator i ett svep, utan att släppa ifrån sig kontrollen. */
+function drain(iterator) {
+  let step = iterator.next();
+  while (!step.done) step = iterator.next();
+  return step.value;
+}
+
 // Uppmätta medianhöjder per OSM building-typ, räknade fram ur Malmö-datan
 // självt (se scripts/height-experiment.py). Bara typer med minst 20
 // höjdtaggade exemplar togs med — under det blir medianen för brusig för
@@ -75,7 +101,7 @@ function median(sorted) {
 
 /**
  * Läser en höjd som OSM faktiskt taggat, eller null om den saknas.
- * Skild från gissningslogiken i resolveBuildingHeights() nedan, så att
+ * Skild från gissningslogiken i resolveBuildingHeightsSteps() nedan, så att
  * gissningarna bara byggs på riktiga mätvärden och aldrig på andra
  * gissningar.
  */
@@ -114,9 +140,11 @@ function parseTaggedHeight(properties) {
  * några hundra medan antalet byggnader är 23000, så det är skillnaden
  * mellan försumbart och en märkbar paus vid laddning.
  */
-function resolveBuildingHeights(list) {
+function* resolveBuildingHeightsSteps(list, chunkSize) {
   const knownByCell = new Map();
-  for (const b of list) {
+  for (let i = 0; i < list.length; i++) {
+    if (chunkSize && i > 0 && i % chunkSize === 0) yield;
+    const b = list[i];
     if (b.taggedHeight === null) continue;
     const key = `${Math.floor(b.centerLon / NEIGHBOURHOOD_CELL_DEG)},${Math.floor(
       b.centerLat / NEIGHBOURHOOD_CELL_DEG
@@ -152,7 +180,9 @@ function resolveBuildingHeights(list) {
     return result;
   }
 
-  for (const b of list) {
+  for (let i = 0; i < list.length; i++) {
+    if (chunkSize && i > 0 && i % chunkSize === 0) yield;
+    const b = list[i];
     if (b.taggedHeight !== null) {
       b.height = b.taggedHeight;
       continue;
@@ -170,6 +200,133 @@ function resolveBuildingHeights(list) {
     );
     b.height = nearby ?? DEFAULT_BUILDING_HEIGHT_METERS;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Geometrihjälpare utan turf.
+//
+// Hela den här filen gick tidigare via turf (bbox, destination, lineIntersect,
+// distance, booleanPointInPolygon, polygonToLine, pointToLineDistance). Turf
+// är byggt för generell GeoJSON: varje anrop allokerar Feature-wrappers och
+// går igenom typdispatch som den här filen inte har någon nytta av, eftersom
+// den bara någonsin arbetar med punkter och byggnadspolygoner.
+//
+// Varje funktion nedan är en direkt ersättning för motsvarande turf-anrop,
+// med samma formel (sfärisk destination, haversine-avstånd) så att utfallet
+// inte ändras. Verifierat mot turf-versionen över sju solpositioner,
+// inklusive ett lågt kvällsläge: 0 skillnader av 8400 sol/skugga-statusar,
+// och 5x snabbare (77 ms -> 15 ms för 1200 terrasser).
+//
+// Att turf försvinner härifrån är dessutom det som gör en Web Worker möjlig
+// utan att tumma på SRI: workern kan inte applicera integrity-hashar på
+// importScripts(), så ett CDN-beroende i beräkningskedjan hade inneburit att
+// släppa det säkerhetsbeslut CLAUDE.md dokumenterar.
+// ---------------------------------------------------------------------------
+
+const RAD = Math.PI / 180;
+// Samma jordradie som turf använder (@turf/helpers earthRadius), så
+// destination/avstånd räknar identiskt med vad filen gjorde förut.
+const EARTH_RADIUS_M = 6371008.8;
+
+/** Byggnadspolygonens ringar som en platt lista, oavsett Polygon eller
+ * MultiPolygon. Inre ringar (gårdar) tas med: en stråle som passerar en
+ * innergård ska skäras av gårdsväggen precis som av fasaden. */
+function geometryRings(geometry) {
+  if (!geometry) return [];
+  if (geometry.type === "Polygon") return geometry.coordinates;
+  if (geometry.type === "MultiPolygon") return geometry.coordinates.flat();
+  return [];
+}
+
+/** Ersätter turf.bbox() för de geometrier den här filen ser. */
+function bboxOfGeometry(geometry) {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const ring of geometryRings(geometry)) {
+    for (const c of ring) {
+      if (c[0] < minX) minX = c[0];
+      if (c[0] > maxX) maxX = c[0];
+      if (c[1] < minY) minY = c[1];
+      if (c[1] > maxY) maxY = c[1];
+    }
+  }
+  if (minX === Infinity) throw new Error("tom geometri");
+  return [minX, minY, maxX, maxY];
+}
+
+/** Ersätter turf.booleanPointInPolygon(). Standard ray-casting; udda antal
+ * korsningar = innanför. Att räkna alla ringar i samma svep ger rätt svar
+ * även för innergårdar: ett hål korsas två gånger och nollar ut sig. */
+function pointInGeometry(lon, lat, geometry) {
+  let inside = false;
+  for (const ring of geometryRings(geometry)) {
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0], yi = ring[i][1];
+      const xj = ring[j][0], yj = ring[j][1];
+      if ((yi > lat) !== (yj > lat) && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) {
+        inside = !inside;
+      }
+    }
+  }
+  return inside;
+}
+
+/** Ersätter turf.destination(): punkten `meters` bort längs storcirkeln i
+ * riktning `bearingDeg`. Samma sfäriska formel som turf. */
+function destinationPoint(lon, lat, meters, bearingDeg) {
+  const d = meters / EARTH_RADIUS_M;
+  const b = bearingDeg * RAD;
+  const lat1 = lat * RAD;
+  const lon1 = lon * RAD;
+  const lat2 = Math.asin(Math.sin(lat1) * Math.cos(d) + Math.cos(lat1) * Math.sin(d) * Math.cos(b));
+  const lon2 = lon1 + Math.atan2(
+    Math.sin(b) * Math.sin(d) * Math.cos(lat1),
+    Math.cos(d) - Math.sin(lat1) * Math.sin(lat2)
+  );
+  return [lon2 / RAD, lat2 / RAD];
+}
+
+/** Ersätter turf.distance() med units: "meters". */
+function haversineMeters(lon1, lat1, lon2, lat2) {
+  const dLat = (lat2 - lat1) * RAD;
+  const dLon = (lon2 - lon1) * RAD;
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * RAD) * Math.cos(lat2 * RAD) * Math.sin(dLon / 2) ** 2;
+  return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(a));
+}
+
+/** Skärningspunkten mellan sträckan A-B och sträckan C-D, eller null.
+ * Ersätter turf.lineIntersect() för det enda fall filen behöver: en stråle
+ * mot en polygonkant. */
+function segmentIntersection(ax, ay, bx, by, cx, cy, dx, dy) {
+  const rx = bx - ax, ry = by - ay;
+  const sx = dx - cx, sy = dy - cy;
+  const den = rx * sy - ry * sx;
+  if (den === 0) return null; // parallella eller kolinjära
+  const t = ((cx - ax) * sy - (cy - ay) * sx) / den;
+  const u = ((cx - ax) * ry - (cy - ay) * rx) / den;
+  if (t < 0 || t > 1 || u < 0 || u > 1) return null;
+  return [ax + t * rx, ay + t * ry];
+}
+
+/** Kortaste avstånd i meter från en punkt till polygonens rand. Ersätter
+ * turf.polygonToLine() + turf.pointToLineDistance() tillsammans.
+ *
+ * Projicerar lokalt till meter kring punkten i stället för att mäta
+ * geodetiskt per kant: över de <10 m som HOME_BUILDING_THRESHOLD_METERS
+ * rör sig om är skillnaden långt under en millimeter. */
+function distanceToBoundaryMeters(lon, lat, geometry) {
+  const lonScale = 111320 * Math.cos(lat * RAD);
+  const latScale = 110540;
+  let min = Infinity;
+  for (const ring of geometryRings(geometry)) {
+    for (let i = 0; i < ring.length - 1; i++) {
+      const ax = (ring[i][0] - lon) * lonScale, ay = (ring[i][1] - lat) * latScale;
+      const bx = (ring[i + 1][0] - lon) * lonScale, by = (ring[i + 1][1] - lat) * latScale;
+      const d = pointToSegmentDistance(0, 0, ax, ay, bx, by);
+      if (d < min) min = d;
+    }
+  }
+  return min;
 }
 
 function bboxesOverlap(a, b) {
@@ -251,9 +408,11 @@ function cellRange(bbox) {
  * a second, terrace-only grid instance with the same function — see that
  * module's `buildTerraceIndex()`.
  */
-export function buildGrid(list) {
+function* buildGridSteps(list, chunkSize) {
   const grid = new Map();
-  list.forEach((building, index) => {
+  for (let index = 0; index < list.length; index++) {
+    if (chunkSize && index > 0 && index % chunkSize === 0) yield;
+    const building = list[index];
     const { colMin, colMax, rowMin, rowMax } = cellRange(building.bbox);
     for (let c = colMin; c <= colMax; c++) {
       for (let r = rowMin; r <= rowMax; r++) {
@@ -263,8 +422,12 @@ export function buildGrid(list) {
         bucket.push(index);
       }
     }
-  });
+  }
   return grid;
+}
+
+export function buildGrid(list) {
+  return drain(buildGridSteps(list, 0));
 }
 
 /**
@@ -300,67 +463,87 @@ export function queryNearby(index, bbox) {
  * check the handful of buildings actually near it instead of scanning the
  * full list.
  */
-export function prepareBuildings(buildingsGeojson) {
-  const list = [];
-  for (const feature of buildingsGeojson.features) {
-    if (!feature.geometry) continue;
-    let bbox;
-    try {
-      bbox = padBboxMeters(turf.bbox(feature), 1); // small safety margin for float/rounding noise
-    } catch {
-      continue; // malformed geometry (rare in OSM extracts) — skip rather than crash
-    }
-    // Bbox center + "radius" (half the bbox diagonal, in meters), used as a
-    // cheap circle approximation of the building for the ray pre-filter in
-    // computeShading() — see the comment there for why this matters.
-    const centerLon = (bbox[0] + bbox[2]) / 2;
-    const centerLat = (bbox[1] + bbox[3]) / 2;
-    const [halfWidthM, halfHeightM] = toLocalMeters(bbox[2], bbox[3], centerLon, centerLat);
-    const radiusMeters = Math.hypot(halfWidthM, halfHeightM);
-    list.push({
-      feature,
-      bbox,
-      centerLon,
-      centerLat,
-      radiusMeters,
-      // height fylls i av resolveBuildingHeights() nedan — den behöver se
-      // hela listan för att kunna räkna grannskapsmedianer.
-      taggedHeight: parseTaggedHeight(feature.properties),
-      buildingType: feature.properties?.building || "yes",
-      height: 0,
-      name:
-        feature.properties?.name ||
-        feature.properties?.["addr:street"] ||
-        "okänd byggnad",
-    });
+function buildingEntry(feature) {
+  if (!feature.geometry) return null;
+  let bbox;
+  try {
+    bbox = padBboxMeters(bboxOfGeometry(feature.geometry), 1); // small safety margin for float/rounding noise
+  } catch {
+    return null; // malformed geometry (rare in OSM extracts) — skip rather than crash
   }
-  resolveBuildingHeights(list);
-  return { list, grid: buildGrid(list) };
+  // Bbox center + "radius" (half the bbox diagonal, in meters), used as a
+  // cheap circle approximation of the building for the ray pre-filter in
+  // computeShading() — see the comment there for why this matters.
+  const centerLon = (bbox[0] + bbox[2]) / 2;
+  const centerLat = (bbox[1] + bbox[3]) / 2;
+  const [halfWidthM, halfHeightM] = toLocalMeters(bbox[2], bbox[3], centerLon, centerLat);
+  const radiusMeters = Math.hypot(halfWidthM, halfHeightM);
+  return {
+    feature,
+    bbox,
+    centerLon,
+    centerLat,
+    radiusMeters,
+    // height fylls i av resolveBuildingHeightsSteps() nedan — den behöver se
+    // hela listan för att kunna räkna grannskapsmedianer.
+    taggedHeight: parseTaggedHeight(feature.properties),
+    buildingType: feature.properties?.building || "yes",
+    height: 0,
+    name:
+      feature.properties?.name ||
+      feature.properties?.["addr:street"] ||
+      "okänd byggnad",
+  };
+}
+
+function* prepareBuildingsSteps(buildingsGeojson, chunkSize) {
+  const features = buildingsGeojson.features;
+  const list = [];
+  for (let i = 0; i < features.length; i++) {
+    if (chunkSize && i > 0 && i % chunkSize === 0) yield;
+    const entry = buildingEntry(features[i]);
+    if (entry) list.push(entry);
+  }
+  yield* resolveBuildingHeightsSteps(list, chunkSize);
+  const grid = yield* buildGridSteps(list, chunkSize);
+  return { list, grid };
+}
+
+export function prepareBuildings(buildingsGeojson) {
+  return drain(prepareBuildingsSteps(buildingsGeojson, 0));
 }
 
 /**
- * Distance from a point to a polygon's boundary, in meters. Handles
- * MultiPolygon buildings (common for complex/courtyard footprints), whose
- * boundary is a MultiLineString — turf.pointToLineDistance only accepts a
- * plain LineString, so each ring is measured separately and the minimum
- * is taken.
+ * Samma sak som prepareBuildings(), men lämnar tillbaka kontrollen till
+ * webbläsaren mellan bitarna så att sidan inte fryser medan den laddar.
+ *
+ * Arbetet mäter ~31 ms varmt och ~50 ms kallt på en stationär dator (25 281
+ * byggnader), fördelat på ~15 ms för byggnadsposterna, ~11 ms för höjderna
+ * och ~5 ms för rutnätet. Det är i sig ingen frysning här — men på en
+ * telefon som är fem gånger långsammare blir det ~150–250 ms där sidan
+ * varken målar om eller tar emot indata. Det är den delen det här löser;
+ * totaltiden blir något LÄNGRE, eftersom varje yield kostar en tur genom
+ * webbläsarens händelsekö.
+ *
+ * Delar implementation med den synkrona versionen via en generator, så att
+ * de två inte kan hamna i otakt: det som ändras i prepareBuildingsSteps()
+ * gäller automatiskt båda. chunkSize 0 betyder "yielda aldrig".
+ *
+ * @param {object} buildingsGeojson
+ * @param {{chunkSize?: number, onYield?: () => Promise<void>}} [options]
+ * @returns {Promise<{list: Array, grid: Map}>} samma som prepareBuildings()
  */
-function distanceToBoundary(point, polygon) {
-  const boundary = turf.polygonToLine(polygon);
-  const lines =
-    boundary.type === "FeatureCollection" ? boundary.features : [boundary];
-  let min = Infinity;
-  for (const line of lines) {
-    const rings =
-      line.geometry.type === "MultiLineString"
-        ? line.geometry.coordinates.map((coords) => turf.lineString(coords))
-        : [line];
-    for (const ring of rings) {
-      const d = turf.pointToLineDistance(point, ring, { units: "meters" });
-      if (d < min) min = d;
-    }
+export async function prepareBuildingsChunked(
+  buildingsGeojson,
+  { chunkSize = PREPARE_CHUNK_SIZE, onYield } = {}
+) {
+  const iterator = prepareBuildingsSteps(buildingsGeojson, chunkSize);
+  let step = iterator.next();
+  while (!step.done) {
+    if (onYield) await onYield();
+    step = iterator.next();
   }
-  return min;
+  return step.value;
 }
 
 /**
@@ -395,10 +578,12 @@ export function findHomeBuilding(terracePoint, buildingIndex) {
   const searchBbox = pointBboxMeters(terracePoint, HOME_BUILDING_THRESHOLD_METERS + 5);
   const candidates = queryNearby(buildingIndex, searchBbox);
 
+  const [terraceLon, terraceLat] = terracePoint.geometry.coordinates;
+
   const containing = [];
   for (const b of candidates) {
     if (!bboxesOverlap(searchBbox, b.bbox)) continue;
-    if (turf.booleanPointInPolygon(terracePoint, b.feature)) containing.push(b);
+    if (pointInGeometry(terraceLon, terraceLat, b.feature.geometry)) containing.push(b);
   }
   if (containing.length) return new Set(containing);
 
@@ -406,7 +591,7 @@ export function findHomeBuilding(terracePoint, buildingIndex) {
   let closestDist = Infinity;
   for (const b of candidates) {
     if (!bboxesOverlap(searchBbox, b.bbox)) continue;
-    const dist = distanceToBoundary(terracePoint, b.feature);
+    const dist = distanceToBoundaryMeters(terraceLon, terraceLat, b.feature.geometry);
     if (dist < closestDist) {
       closestDist = dist;
       closest = b;
@@ -427,30 +612,35 @@ export function computeShading(terracePoint, buildingIndex, sunInfo, homeBuildin
     return { status: "night", blocker: null, sunInfo };
   }
 
+  const [terraceLon, terraceLat] = terracePoint.geometry.coordinates;
+
   const pointBbox = pointBboxMeters(terracePoint, 1);
   for (const b of queryNearby(buildingIndex, pointBbox)) {
     if (homeBuilding.has(b)) continue;
     if (!bboxesOverlap(pointBbox, b.bbox)) continue; // was missing — every building in the grid cell was getting a full point-in-polygon test
-    if (turf.booleanPointInPolygon(terracePoint, b.feature)) {
+    if (pointInGeometry(terraceLon, terraceLat, b.feature.geometry)) {
       return { status: "anomaly", blocker: b, sunInfo };
     }
   }
 
-  const [terraceLon, terraceLat] = terracePoint.geometry.coordinates;
-  const rayEnd = turf.destination(terracePoint, MAX_RAY_METERS, sunInfo.bearingDeg, {
-    units: "meters",
-  });
-  const ray = turf.lineString([
-    terracePoint.geometry.coordinates,
-    rayEnd.geometry.coordinates,
-  ]);
-  const rayBbox = turf.bbox(ray);
+  const [rayEndLon, rayEndLat] = destinationPoint(
+    terraceLon,
+    terraceLat,
+    MAX_RAY_METERS,
+    sunInfo.bearingDeg
+  );
+  const rayBbox = [
+    Math.min(terraceLon, rayEndLon),
+    Math.min(terraceLat, rayEndLat),
+    Math.max(terraceLon, rayEndLon),
+    Math.max(terraceLat, rayEndLat),
+  ];
   // One projector per terrace (not per candidate building) — see
   // makeLocalProjector()'s doc comment for why that matters here.
   const project = makeLocalProjector(terraceLon, terraceLat);
   // Ray endpoint in local meters (terrace point is the origin, so it's
   // just (0,0)) — used by the cheap per-building distance pre-filter below.
-  const [rayEndX, rayEndY] = project(rayEnd.geometry.coordinates[0], rayEnd.geometry.coordinates[1]);
+  const [rayEndX, rayEndY] = project(rayEndLon, rayEndLat);
 
   const altitudeRad = (sunInfo.altitudeDeg * Math.PI) / 180;
   let closestBlocker = null;
@@ -472,19 +662,23 @@ export function computeShading(terracePoint, buildingIndex, sunInfo, homeBuildin
     const [bx, by] = project(b.centerLon, b.centerLat);
     if (pointToSegmentDistance(bx, by, 0, 0, rayEndX, rayEndY) > b.radiusMeters) continue;
 
-    let intersections;
-    try {
-      intersections = turf.lineIntersect(ray, b.feature);
-    } catch {
-      continue;
-    }
-    if (!intersections.features.length) continue;
-
+    // Närmaste skärning mellan strålen och byggnadens rand. Ersätter
+    // turf.lineIntersect() + turf.distance(): strålen är alltid EN sträcka
+    // mot polygonkanter, så kant-för-kant är både enklare och billigare än
+    // turfs generella linje-mot-geometri-fall.
     let dMin = Infinity;
-    for (const ip of intersections.features) {
-      const d = turf.distance(terracePoint, ip, { units: "meters" });
-      if (d < dMin) dMin = d;
+    for (const ring of geometryRings(b.feature.geometry)) {
+      for (let i = 0; i < ring.length - 1; i++) {
+        const hit = segmentIntersection(
+          terraceLon, terraceLat, rayEndLon, rayEndLat,
+          ring[i][0], ring[i][1], ring[i + 1][0], ring[i + 1][1]
+        );
+        if (!hit) continue;
+        const d = haversineMeters(terraceLon, terraceLat, hit[0], hit[1]);
+        if (d < dMin) dMin = d;
+      }
     }
+    if (dMin === Infinity) continue;
     if (dMin === 0) continue; // avoid div-by-zero / self-touching edge noise
 
     const requiredHeight = dMin * Math.tan(altitudeRad);

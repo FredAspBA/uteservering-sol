@@ -36,12 +36,18 @@ Prioriterat överst. Bocka av / ta bort rader när de är gjorda.
       `FredAspBark`); stället flyttas då automatiskt över till att vara en
       vanlig terrass vid nästa datasynk (försvinner ur unverified-venues,
       dyker upp i terraces.geojson).
-- [ ] **(Ev.) Web Worker för skuggberäkningen.** Spike 2026-08-15 (vanlig
-      browser): **PROVEN MÖJLIG** — postMessage fungerar perfekt. Backades ut
-      tidigare pga testbrowser-begränsning. Framtida implementering: flytta
-      terrass-loop + spatial index till worker, huvudtråd blir responsive.
-      Skulle ta bort kall-laddningsfrysningen helt (~8.6s → ~5-6s). Arbetsomfattning:
-      refaktor shadow.js arkitektur + Turf.js-serialisering (~2-3 h).
+- [ ] **(Ev., låg prioritet numera.) Web Worker för skuggberäkningen.**
+      Spike 2026-08-15: **PROVEN MÖJLIG** — postMessage fungerar. Hindren är
+      borta sedan 2026-12-28: shadow.js är turf-fri, så workern behöver inget
+      CDN-beroende och SRI-beslutet står orört. MEN nyttan är till största
+      delen redan tagen. De ~8,6 s som stod här hade ingen dokumenterad
+      mätmetod; profilering 2026-12-27 gav hela beräkningskedjan till ~288 ms,
+      och efter nyttolastfixen, turf-borttagningen och chunkningen är
+      huvudtrådens längsta obrutna bit **3,0 ms**. En worker skulle flytta
+      ~60 ms totalt, mot en ny workerfil, omskriven `dataLoad.js` och
+      async-rippel genom `computeOne`/`computeTimeline`. Bygg den bara om en
+      riktig mätning på en riktig telefon visar att det behövs. Uppmätt i
+      Chromium 2026-12-28: noll blockerande uppgifter >50 ms vid laddning.
 - [ ] **Löpande:** verifiera att "Dölj i appen" / "Uteservering: Nej" fortsatt
       döljer rätt ställen när listan växer, och håll `data/geocode-cache.json`
       med (ny geokodning sker bara för nya dubblettfilialer).
@@ -153,6 +159,9 @@ Deploy = `git add -A && git commit && git push` (Pages bygger om automatiskt).
   Kräver `pip install -r scripts/requirements.txt` (repots enda Python-
   beroende, `duckdb`) — körs med `python scripts/overture-height-experiment.py`.
 - `database.rules.json` — Firebase-regler (måste publiceras manuellt, se nedan).
+- `src/yieldToBrowser.js` — lämnar tillbaka kontrollen till webbläsaren
+  mellan bitar av långt arbete. Används av `src/app.js` (omberäkning) och
+  `src/dataLoad.js` (laddning).
 - `src/favorites.js` — favoriter i localStorage (`isFavorite`,
   `toggleFavorite`, `getAllFavorites`, `clearAllFavorites`). Används av
   kortets favoritknapp och av "Endast favoriter"-filtret i `app.js`.
@@ -218,14 +227,46 @@ Detaljer:
 ## Prestanda (viktigt — lätt att råka regressa)
 
 Med ~940 terrasser och ~25 000 byggnader måste allt tungt undvikas i
-hot-path. Nuvarande läge: kall laddning ~8,6 s, omberäkning (tidsreglage)
-<1 s. Nycklar i `src/shadow.js`:
+hot-path. **Uppmätt i Chromium 2026-12-28** (Playwright, se Verifiering
+nedan), mot den lokala servern:
+
+| Steg | Tid |
+|------|-----|
+| Hämta `buildings.geojson` (7,3 MB okomprimerat, localhost) | ~169 ms |
+| `JSON.parse` — går INTE att chunka | ~35 ms |
+| `prepareBuildings` synkront | ~22 ms |
+| `prepareBuildingsChunked` (det som körs) | ~19 ms, längsta bit 3,0 ms |
+| `findHomeBuilding` ×943 | ~4 ms |
+| Tid till första kortet i listan | ~408 ms |
+| Blockerande uppgifter >50 ms | **inga**, varken vid laddning eller omberäkning |
+
+Den tidigare siffran "kall laddning ~8,6 s" stod här utan dokumenterad
+mätmetod och stämmer inte med något mätbart. Nedladdningen dominerar numera
+(1,08 MB gzip över nätet). Nycklar i `src/shadow.js`:
 - Spatialt rutnätsindex, cellstorlek `GRID_CELL_DEG = 0.001` (~100 m). Större
   celler = fler kandidatbyggnader per stråle = mycket långsammare.
 - Byggnader bufras i fetch-scriptet, inte i browsern.
-- Billig cirkel-mot-strålsegment-förfiltrering före dyra `turf.lineIntersect`.
+- Billig cirkel-mot-strålsegment-förfiltrering före den dyrare kant-för-kant-
+  skärningsberäkningen.
+- Koordinaterna i `data/buildings.geojson` är avrundade till 6 decimaler
+  (~0,1 m) i `slimBuilding()`. Avrunda ALDRIG hårdare än buffringens 0,5 m,
+  och återinför inte full flyttalsprecision: det dubblar gzip-storleken.
 - `src/app.js` kör omberäkning i CHUNK_SIZE-bitar med `await` mellan, så
   huvudtråden inte fryser.
+- `src/dataLoad.js` gör samma sak vid laddning, via
+  `prepareBuildingsChunked()`. Längsta obrutna bit 3,0 ms i stället för ett
+  block på ~22 ms (~109 ms på en telefon fem gånger långsammare, alltså en
+  lång uppgift). Den synkrona `prepareBuildings()` finns kvar (scripts
+  använder den) och delar implementation med den chunkade via generatorn
+  `prepareBuildingsSteps()` — ändra i generatorn, inte i drivrutinerna, så
+  kan de inte divergera.
+- `PREPARE_CHUNK_SIZE` är 5000 och är UPPMÄTT, inte gissat — tabellen står i
+  `shadow.js`. Varje yield kostar ~1,4 ms i en riktig browser, så för små
+  bitar är dyrt: 2500 mätte 39 ms totalt mot 19 ms för 5000, utan att ge
+  kortare bitar. Terrassloopen i `dataLoad.js` är medvetet INTE chunkad (4 ms
+  arbete, fem yields hade kostat mer än de sparat).
+- Yield-funktionen bor i `src/yieldToBrowser.js` (MessageChannel, inte
+  setTimeout — se den filens kommentar innan du byter).
 - Kartvyn (`src/mapView.js`) fullt utzoomad ritar ~26 000 huskonturer på
   ~80 ms (~300 ms med 4x strypt CPU, mätt i huvudlös Chrome på datorn),
   därför ritar gester om högst en gång per bildruta (`queueRender()`).
@@ -234,9 +275,8 @@ hot-path. Nuvarande läge: kall laddning ~8,6 s, omberäkning (tidsreglage)
   utzoomad vid 1280 px är ytan ~62 × 14 km, mest tomma rutor i indexet. Att
   samla alla konturer i en enda path var mycket långsammare (~2,3 s) i ett
   prov 2026-12-28.
-- Ingen Web Worker än. En spike 2026-08-15 visade att det går i en vanlig
-  browser; den automatiserade testbrowsern kan inte leverera postMessage från
-  en worker, så prova i en vanlig browser. Se Att göra härnäst.
+- Ingen Web Worker än, och den är inte längre prioriterad. Se Att göra
+  härnäst för varför.
 
 ## Firebase (delad data)
 
@@ -276,8 +316,9 @@ en vän. Kryssläget synkas live via Firebase `/tagging`.
 
 - **XSS:** all OSM-data (namn, byggnadsnamn) escapas / sätts via textContent
   före DOM-inmatning. Aldrig innerHTML med data.
-- **SRI:** CDN-scripten (SunCalc/Turf) är versionslåsta med
-  integrity-hashar.
+- **SRI:** CDN-scriptet (SunCalc) är versionslåst med integrity-hash. Turf.js
+  laddas inte längre alls — `src/shadow.js` och `src/dataLoad.js` är turf-fria
+  sedan 2026-12-28, så appen har ett tredjepartsskript mindre på kritiska vägen.
 - **Firebase `/votes`:** append-only, ej läsbar, strikt validerad.
 - **Firebase `/tagging`:** avsiktligt öppen (länkdelning utan konto), men
   hela noden saknar `.write` (går ej att radera i en begäran), varje
@@ -314,7 +355,17 @@ designen (före sommarträdgårds-omdesignen) om man vill jämföra/återgå.
 ## Arbetssätt som fungerat bra
 
 Fredrik vill att man bygger på och redirectar vid behov, verifierar i
-webbläsaren (via preview/Chrome-verktygen) och är ärlig om vad som testats
-kontra inte. Testa gärna i en NY flik om en flik blivit seg (händer efter
+webbläsaren och är ärlig om vad som testats kontra inte.
+
+**Molnsessioner HAR en webbläsare.** Chromium och Playwright är
+förinstallerade (`createRequire(import.meta.url)("playwright")` — vanlig
+ESM-`import` hittar den inte från scratchpad). Kör `node
+scripts/static-server.js` i bakgrunden och gå mot `http://localhost:5500`.
+Två förbehåll: `cdn.jsdelivr.net` är blockerad, så SunCalc måste serveras
+lokalt via `page.route()` (hämta den riktiga med `npm install --no-save
+suncalc@1.9.0`), och Firebase/SMHI/Google Fonts går inte att nå — appen
+degraderar med varningar, vilket är väntat och inte ett fel. Mät
+blockerande uppgifter med en `PerformanceObserver` på `longtask`, installerad
+via `page.addInitScript()` så den hinner före sidans egna skript. Testa gärna i en NY flik om en flik blivit seg (händer efter
 många tunga sidladdningar i samma session). Skärmbilder kan ibland timeouta
 i testmiljön — DOM-frågor via javascript_tool är då pålitligare.

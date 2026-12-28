@@ -166,11 +166,13 @@ en halv sekund.
   HTML (samma `escapeHtml()` som redan användes för uteserveringsnamn), så
   att ingen kan köra skadlig kod i besökarens webbläsare genom att tagga en
   byggnad illvilligt i OpenStreetMap.
-- **SRI (Subresource Integrity)**: SunCalc och Turf.js laddas från CDN:er
-  (jsdelivr) med `integrity`-hashar och exakta versioner, så att
-  filerna vägras laddas om en CDN skulle manipuleras eller bytas ut i det
-  tysta. (Google Fonts CSS undantaget — det svarar med olika innehåll per
-  webbläsare, vilket gör SRI opraktiskt där.)
+- **SRI (Subresource Integrity)**: SunCalc laddas från CDN (jsdelivr) med
+  `integrity`-hash och exakt version, så att filen vägras laddas om CDN:en
+  skulle manipuleras eller bytas ut i det tysta. (Google Fonts CSS undantaget
+  — det svarar med olika innehåll per webbläsare, vilket gör SRI opraktiskt
+  där.) Turf.js laddades tidigare på samma sätt men är helt borttaget sedan
+  2026-12-28: geometriberäkningarna gör nu samma matematik själva, vilket
+  både tog bort ett tredjepartsskript och gjorde beräkningen ~4x snabbare.
 - **Firebase-regler**: se avsnittet ovan — append-only, ingen läsning/
   ändring/radering via klienten, strikt formatvalidering.
 - Ingen känslig data hanteras (inga lösenord, ingen inloggning, inga
