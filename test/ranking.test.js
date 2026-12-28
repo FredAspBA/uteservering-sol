@@ -5,13 +5,14 @@ import { cloudGradient, hourMarks, positionIn, sliderRange, sunGradient } from "
 import { verdict } from "../src/place.js";
 import { metaText, timeText } from "../src/rows.js";
 
-const entry = (name, { left = 0, stay = left, status = left ? "sun" : "shade", next = null, distance = null, open = null, favorite = false, leafShade = 0, ...venue } = {}) => ({
+const entry = (name, { left = 0, stay = left, status = left ? "sun" : "shade", next = null, distance = null, open = null, favorite = false, leafShade = 0, leafUntil = null, ...venue } = {}) => ({
   venue: { id: name, name, source: "fasad", outdoorSource: "osm", x: 0, y: 0, ...venue },
   moment: { status, left, stay, next, until: null },
   distance,
   open,
   favorite,
   leafShade,
+  leafUntil,
   search: searchKey(name),
 });
 const names = (list) => list.map((e) => e.venue.name);
@@ -32,6 +33,19 @@ test("stängda, obekräftade och osäkra ställen hamnar efter säkra", () => {
 test("ett ställe under träd hamnar efter ett öppet", () => {
   const list = [entry("under träden", { left: 300, leafShade: 90 }), entry("lite träd", { left: 90, leafShade: 20 }), entry("öppet", { left: 60 })];
   assert.deepEqual(best(list), ["lite träd", "öppet", "under träden"]);
+});
+
+test("står solen bakom löv just då hamnar stället efter ett öppet", () => {
+  const list = [entry("bakom löv", { left: 300, leafUntil: 1100 }), entry("öppet", { left: 60 })];
+  assert.deepEqual(best(list), ["öppet", "bakom löv"]);
+});
+
+test("lövskuggans klockslag står på raden och i beskedet", () => {
+  const e = entry("bakom löv", { left: 100, leafShade: 90, leafUntil: 1125 });
+  e.moment.until = 1145;
+  assert.match(metaText(e), /trolig lövskugga till 18:45$/);
+  assert.doesNotMatch(metaText(e), /mycket lövskugga/);
+  assert.match(verdict(e, {}).detail, /Till 18:45 skymmer löv troligen solen\.$/);
 });
 
 test("nära mig: ett säkert ställe får ligga lite längre bort", () => {
@@ -58,7 +72,7 @@ test("de tre nålarna sprids ut, men fylls på när det är tätt", () => {
 
 test("det som är osäkert skrivs ut på raden", () => {
   const text = metaText(entry("a", { left: 60, distance: 123, type: "pub", street: "Lilla Torg", open: { open: false }, outdoorSource: undefined, source: "osaker", leafShade: 80 }));
-  assert.equal(text, "120 m, Pub, Lilla Torg, stängt, uteservering ej bekräftad, osäkert läge, mycket lövskugga");
+  assert.equal(text, "120\u00a0m, Pub, Lilla Torg, stängt, uteservering ej bekräftad, osäkert läge, mycket lövskugga");
   assert.equal(metaText(entry("b", { left: 60, type: "bar" })), "Bar");
   assert.equal(timeText(entry("c", { next: [980, 1000] })), "från 16:20");
   assert.equal(timeText(entry("d")), "");

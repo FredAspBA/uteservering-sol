@@ -7,7 +7,7 @@
 import { addDays, formatDay, hhmm, malmoDate, malmoTime, weekday } from "./clock.js";
 import { loadCity } from "./city.js";
 import { fetchTagging } from "./cloud.js";
-import { hasLeaves, momentIn, sunIntervals } from "./day.js";
+import { hasLeaves, leafIntervals, momentIn, sunIntervals } from "./day.js";
 import { arrange, h, setText } from "./dom.js";
 import { isFavorite, toggleFavorite } from "./favorites.js";
 import { distance, pointInRings, toMeters } from "./geo.js";
@@ -16,7 +16,7 @@ import { openAt } from "./hours.js";
 import { fillIcons, icon } from "./icons.js";
 import { VENUE_LABELS } from "./labels.js";
 import { createMapView } from "./mapView.js";
-import { placePanel, verdict } from "./place.js";
+import { lastsToSunset, placePanel, verdict } from "./place.js";
 import { registerServiceWorker } from "./pwa.js";
 import { GROUPS, groupOf, matches, pickTop, searchKey, sorted } from "./ranking.js";
 import { createRow } from "./rows.js";
@@ -87,12 +87,14 @@ function setTime(day, minutes, { live = false } = {}) {
     for (const e of entries) {
       e.intervals = sunIntervals(e.venue.horizon, day);
       e.leafShade = hasLeaves(day) ? (e.venue.treeShade ?? 0) : 0;
+      e.leaves = leafIntervals(e.venue.leaf, e.intervals, day);
     }
   }
   state.sun = sunAt(shownDate());
   const wd = weekday(day);
   for (const e of entries) {
     e.moment = momentIn(e.intervals, state.sun, state.minutes);
+    e.leafUntil = e.leaves.find(([a, b]) => state.minutes >= a && state.minutes < b)?.[1] ?? null;
     e.open = openAt(e.venue.hours, wd, state.minutes);
   }
   renderDock();
@@ -452,7 +454,7 @@ function renderPlace() {
   const at = shownDate();
   const sunset = sunTimes(state.day).to;
   const blocker = moment.status === "shade" ? blockerAt(e, state.sun) : null;
-  const nextBlocker = moment.status === "sun" && moment.until < sunset ? blockerAfter(e) : null;
+  const nextBlocker = moment.status === "sun" && !lastsToSunset(moment, sunset) ? blockerAfter(e) : null;
   const message = verdict(e, {
     blocker,
     nextBlocker,
@@ -783,6 +785,8 @@ async function init() {
     distance: null,
     favorite: isFavorite(venue.id),
     leafShade: 0,
+    leaves: [],
+    leafUntil: null,
     search: searchKey([venue.name, venue.address, venue.street, VENUE_LABELS[venue.type]].filter(Boolean).join(" ")),
   }));
 

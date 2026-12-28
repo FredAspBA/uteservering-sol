@@ -17,11 +17,13 @@ import { join } from "node:path";
 import { AZ_FROM, AZ_TO, encodeHorizon } from "../src/horizon.js";
 import { ORIGIN_LAT, ORIGIN_LON, buildGrid, pointInRings, toLonLat, toMeters } from "../src/geo.js";
 import { dataDir, loadCity, loadVenues, readJson } from "./lib/city.js";
+import { mergeTrees } from "./lib/city-trees.js";
 import { parseOpeningHours } from "./lib/opening-hours.js";
 import { assignSeatings, seatPosition } from "./lib/seat-position.js";
 import { seaRings } from "./lib/sea.js";
-import { TREE_REACH_M, treeShade } from "./lib/tree-shade.js";
-import { seatPoints, venueHorizon } from "./lib/venue-horizon.js";
+import { TREE_REACH_M, leafSpans, treeShade } from "./lib/tree-shade.js";
+import { likelySeats, seatPoints, venueHorizon } from "./lib/venue-horizon.js";
+import { encodeLeaf } from "../src/leaf.js";
 import { VENUE_LABELS } from "../src/labels.js";
 
 const SAME_TREE_M = 4;
@@ -41,12 +43,14 @@ const permitByOsmId = new Map(permits.filter((p) => p.matchedOsmId).map((p) => [
 
 // ---------- Ställen ----------
 
-// Stadens inventering täcker allmän mark. Träd som bara finns i OSM saknar
-// kronbredd och får en vanlig.
-const cityTrees = (await readJson("city-trees.json").catch(() => [])).map(([lon, lat, crown]) => {
-  const [x, y] = toMeters(lon, lat);
-  return { x, y, crown, bbox: [x, y, x, y] };
-});
+// Stadens inventering täcker allmän mark, och laserskanningen resten. Träd som
+// bara finns i OSM saknar kronbredd och får en vanlig.
+const readTrees = async (name) =>
+  (await readJson(name).catch(() => [])).map(([lon, lat, crown, guessed]) => {
+    const [x, y] = toMeters(lon, lat);
+    return { x, y, crown, guessed: guessed === 1, bbox: [x, y, x, y] };
+  });
+const cityTrees = mergeTrees(await readTrees("city-trees.json"), await readTrees("canopy-trees.json"));
 const measured = buildGrid(cityTrees);
 const osmTrees = city.layers.tree
   .filter((t) => !measured.query(t.x - SAME_TREE_M, t.y - SAME_TREE_M, t.x + SAME_TREE_M, t.y + SAME_TREE_M).length)
@@ -87,6 +91,8 @@ function buildVenue(v) {
   const horizon = venueHorizon(seat, city.buildings);
   const nearTrees = trees.query(seat.x - TREE_REACH_M, seat.y - TREE_REACH_M, seat.x + TREE_REACH_M, seat.y + TREE_REACH_M);
   const shade = treeShade(seatPoints(seat, city.buildings), horizon, nearTrees);
+  // Är läget okänt går det inte att säga när träden skymmer.
+  const leaf = seat.source === "osaker" ? null : leafSpans(likelySeats(seat, city.buildings), nearTrees);
   const address =
     p.registerAddress?.replace(/\s+/g, " ") ??
     (p["addr:street"] ? [p["addr:street"], p["addr:housenumber"]].filter(Boolean).join(" ") : null);
@@ -113,6 +119,7 @@ function buildVenue(v) {
   if (/^https?:\/\//i.test(website ?? "")) out.website = website;
   if (city.buildings.query(seat.x, seat.y, seat.x, seat.y).some((b) => b.type === "roof" && pointInRings(seat.x, seat.y, b.rings))) out.roof = true;
   if (shade >= TREE_SHADE_MIN) out.treeShade = shade;
+  if (leaf) out.leaf = encodeLeaf(leaf);
   if (v.approximate) out.unverified = true;
   return out;
 }
@@ -205,5 +212,5 @@ const count = (f) => venues.filter(f).length;
 console.log(`${venues.length} ställen (${merged.size} inritade ytor hopslagna med sitt ställe)`);
 console.log(`  läge: yta ${count((v) => v.source === "yta")}, ute ${count((v) => v.source === "ute")}, fasad ${count((v) => v.source === "fasad")}, osäkert ${count((v) => v.source === "osaker")}`);
 console.log(`  bekräftad uteservering: ${count((v) => v.outdoorSource)} (OSM ${count((v) => v.outdoorSource === "osm")}, register ${count((v) => v.outdoorSource === "register")})`);
-console.log(`  serverar alkohol: ${count((v) => v.alcohol === "yes")} (register ${count((v) => v.alcoholSource === "register")}), öppettider: ${count((v) => v.hours)}, mycket lövskugga: ${count((v) => v.treeShade >= 50)}`);
+console.log(`  serverar alkohol: ${count((v) => v.alcohol === "yes")} (register ${count((v) => v.alcoholSource === "register")}), öppettider: ${count((v) => v.hours)}, mycket lövskugga: ${count((v) => v.treeShade >= 50)}, tider för lövskugga: ${count((v) => v.leaf)}`);
 console.log(`Skrev data/app/venues.json (${(venuesText.length / 1024).toFixed(0)} kB) och data/app/city.json (${(cityText.length / 1024).toFixed(0)} kB)`);

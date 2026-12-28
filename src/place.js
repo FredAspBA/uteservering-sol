@@ -21,6 +21,12 @@ const houseName = ({ building, own }) => (own ? "det egna huset" : (building.nam
 const houseAt = (b) => (b.own ? houseName(b) : `${houseName(b)}, ${Math.max(1, Math.round(b.distance))} m bort`);
 
 /**
+ * Stannar solen tills den går ner? Horisontprofilen räknar från solens mitt,
+ * almanackan från dess överkant, så några minuter får skilja.
+ */
+export const lastsToSunset = (moment, sunset) => moment.until >= sunset - 15;
+
+/**
  * Beskedet i rutan: när solen kommer eller går, och varför.
  * @param {import("./ranking.js").Entry} entry
  * @param {object} o
@@ -30,11 +36,11 @@ const houseAt = (b) => (b.own ? houseName(b) : `${houseName(b)}, ${Math.max(1, M
  * @param {boolean} o.today
  * @param {number[][]} o.tomorrow - soltiderna dagen efter
  */
-export function verdict({ moment }, { blocker = null, nextBlocker = null, sunset = 1440, today = true, tomorrow = [] } = {}) {
+export function verdict({ moment, leafUntil = null }, { blocker = null, nextBlocker = null, sunset = 1440, today = true, tomorrow = [] } = {}) {
   if (moment.status === "sun") {
-    // Horisontprofilen räknar från solens mitt, almanackan från dess överkant.
-    const then = moment.until >= sunset - 15 ? "Sedan går solen ner." : nextBlocker ? `Sedan skuggar ${houseAt(nextBlocker)}.` : "Sedan kommer skuggan.";
-    return { title: `Sol till ${hhmm(moment.until)}`, detail: `${duration(moment.stay)} kvar. ${then}` };
+    const then = lastsToSunset(moment, sunset) ? "Sedan går solen ner." : nextBlocker ? `Sedan skuggar ${houseAt(nextBlocker)}.` : "Sedan kommer skuggan.";
+    const leaf = leafUntil === null ? "" : ` Till ${hhmm(leafUntil)} skymmer löv troligen solen.`;
+    return { title: `Sol till ${hhmm(moment.until)}`, detail: `${duration(moment.stay)} kvar. ${then}${leaf}` };
   }
   if (moment.status === "night") {
     if (moment.next) return { title: `Sol från ${hhmm(moment.next[0])}`, detail: "Solen har inte gått upp än." };
@@ -60,6 +66,15 @@ function positionText({ source, facing, street }) {
   return "Osäkert läge: adressen är känd, men inte var uteserveringen ligger.";
 }
 
+/** Klockslag när de är säkra nog, annars bara hur mycket det rör sig om. */
+function leafText(entry) {
+  if (!entry.leaves.length && !entry.leafShade) return null;
+  const what = entry.leaves.length
+    ? `Löv skymmer troligen solen ungefär ${intervals(entry.leaves)}.`
+    : `Träd med löv skymmer ${isLeafy(entry) ? "det mesta" : "en del"} av solen här.`;
+  return `${what} Det är inte inräknat i soltiderna.`;
+}
+
 /** Måtten bakom beskedet. */
 function measureText(sun, blocker) {
   const height = `Solen står ${sun.altitudeDeg.toFixed(0)}° högt i ${compass(sun.bearingDeg)}.`;
@@ -69,10 +84,13 @@ function measureText(sun, blocker) {
 
 function dayStrip(entry, minutes, range) {
   const text = entry.intervals.length ? `Sol ${intervals(entry.intervals)}` : "Ingen sol den här dagen";
+  const leaves = entry.leaves.length ? `. Trolig lövskugga ${intervals(entry.leaves)}` : "";
+  // Lövtiderna målas ovanpå soltiderna.
+  const colors = [sunGradient(entry.leaves, range, "var(--color-sun-leafy)"), sunGradient(entry.intervals, range, "var(--color-sun)")];
   return h(
     "div.strip",
-    { role: "img", "aria-label": text },
-    h("div.strip-day", { style: `background-image: ${sunGradient(entry.intervals, range, "var(--color-sun)")}` }, h("span.strip-now", { style: `left: ${positionIn(range, minutes)}%` })),
+    { role: "img", "aria-label": text + leaves },
+    h("div.strip-day", { style: `background-image: ${colors.join(", ")}` }, h("span.strip-now", { style: `left: ${positionIn(range, minutes)}%` })),
     h("div.strip-hours", {}, hourMarks(range).map(({ hour, at }) => h("span", { style: `left: ${at}%` }, String(hour))))
   );
 }
@@ -88,6 +106,7 @@ export function placePanel({ entry, minutes, range, sun, message, blocker, cloud
   const link = (href, ...content) => h("a", { href, target: "_blank", rel: "noopener noreferrer" }, ...content);
   const edit = `https://www.openstreetmap.org/edit#map=20/${venue.seat[1]}/${venue.seat[0]}`;
   const hours = hoursText(entry);
+  const leaves = leafText(entry);
   const about = [
     VENUE_LABELS[venue.type],
     venue.alcohol && (venue.alcohol === "yes" ? "serverar alkohol" : "serverar inte alkohol"),
@@ -108,7 +127,7 @@ export function placePanel({ entry, minutes, range, sun, message, blocker, cloud
     !venue.outdoorSource && fact("warning", "Ingen källa bekräftar att stället har uteservering."),
     venue.source === "osaker" && fact("warning", positionText(venue)),
     venue.roof && fact("warning", "Platsen ligger under ett tak, så solen når kanske inte in."),
-    entry.leafShade > 0 && fact("warning", `Träd med löv skymmer ${isLeafy(entry) ? "det mesta" : "en del"} av solen här. Det är inte inräknat i soltiderna.`),
+    leaves && fact("warning", leaves),
     h(
       "div.place-actions",
       {},

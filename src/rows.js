@@ -5,7 +5,8 @@ import { h, setText } from "./dom.js";
 import { VENUE_LABELS } from "./labels.js";
 import { isLeafy } from "./ranking.js";
 
-export const meters = (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
+// Hårt mellanslag, så att siffran och enheten inte hamnar på var sin rad.
+export const meters = (m) => (m < 1000 ? `${Math.round(m / 10) * 10}\u00a0m` : `${(m / 1000).toFixed(1).replace(".", ",")}\u00a0km`);
 
 /** Raden under namnet. Det som är osäkert skrivs alltid ut. */
 export function metaText(entry) {
@@ -17,7 +18,7 @@ export function metaText(entry) {
     entry.open?.open === false && "stängt",
     !venue.outdoorSource && "uteservering ej bekräftad",
     venue.source === "osaker" && "osäkert läge",
-    isLeafy(entry) && "mycket lövskugga",
+    entry.leafUntil !== null ? `trolig lövskugga till ${hhmm(entry.leafUntil)}` : isLeafy(entry) && "mycket lövskugga",
   ]
     .filter(Boolean)
     .join(", ");

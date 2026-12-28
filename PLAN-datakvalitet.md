@@ -584,7 +584,9 @@ konkreta skäl.
   inom 8 m** (verkligt skuggavstånd), 3,9 % inom 15 m, 8,9 % inom en
   generös 25 m. OSM-täckningen är för gles för att vara värd att bygga
   på — skulle bara täcka en handfull terrasser och riskera att se mer
-  komplett ut än det faktiskt är.
+  komplett ut än det faktiskt är. **Omprövat 2026-12-28:** gäller OSM, inte
+  Malmö stads eget kronlager (20 % av terrasserna inom 8 m). Se
+  "Alternativ till OSM" i `DATAKALLOR.md`.
 - **⛔ Terrass som yta, inte punkt.** Hämtade rå polygongeometri för alla
   113 way-taggade terrasser (12 % av 939). Av dem har bara **~12 (1,3 %
   av alla terrasser)** en polygon liten nog (≤10 m diagonal) att
@@ -708,7 +710,33 @@ ställen, bl.a. Far i Hatten och Boulebar i Folkets Park.
 
 Andelen visas som en varning maj–oktober och ändrar inte soltiderna. Sittplatsen
 är gissad på några meter när och en krona är 5–10 m bred, så vilka minuter ett
-träd skymmer går inte att säga. **Inte kontrollerat på plats.**
+träd skymmer går oftast inte att säga. **Inte kontrollerat på plats.**
+
+**Utökat samma dag: träd på privat mark, och klockslag där de håller.**
+
+- *Privat mark.* Stadens laserskanning från juli 2024 ("Trädkrontäckning 2024",
+  276 MB) täcker all grönska över 2 m. `scripts/fetch-tree-canopy.js` delar upp
+  ytorna i runda kronor och sparar dem inom 60 m från en sittplats som
+  inventeringen inte redan har: 12 805 st. Lägeskontroll: 98,5 % av 27 831
+  inventerade träd ligger i en kronyta, mot 28,4 % om lagret flyttas 57 m.
+- *Gissade kronbredder.* Där inventeringen saknar bredd gäller nu lasern. JP's
+  Bar gick från 87 till 43 % på det.
+- *Resultat:* ställen med minst hälften i lövskugga 162 → 194 (35 nya, 3
+  borta), t.ex. Lilians lilla bageri 1 → 95 % och Bellevue Conditori 0 → 90 %.
+- *Klockslag.* `leafSpans()` varierar sittplatsen (±6 m längs fasaden, −1 till
+  +4 m ut) och trädhöjden (±30 %) och ger bara en tid när minst 80 % av
+  varianterna är överens. 255 ställen får en tid den 20 juni, 222 av dem minst
+  en timme. Kl 15 gäller det 42 av 711 soliga ställen, kl 20 69 av 350.
+
+| Kontroll | Utfall |
+|---|---|
+| Slumpad plats och trädhöjd inom samma spann | 97 % av de angivna tiderna stämmer |
+| Andel av all beräknad lövskugga som får klockslag | 41 % |
+| Strålen mot solen korsar en laserskannad krona (antagen höjd 11 m), med tid / utan | 85 % / 16 % |
+
+Kontrollerna prövar modellen mot sig själv och mot lasern, inte mot
+verkligheten. Resten av lövskuggan (59 %) får bara andelen. Soltiderna är
+oförändrade för alla 1116 ställen.
 
 ### Förbättringsförslag utanför datakvalitetsplanen (2026-08-11)
 
@@ -784,7 +812,8 @@ nämna som separata, mindre uppslag som kom upp under fas 6-arbetet:
 
 9. **Fas 7** — sittplatser byggda 2026-12-28; förbättringen är inte påvisad
    mot inritade ytor (se avsnittet).
-10. ✅ **Fas 8** — stadens träd ger en varning om lövskugga (2026-12-28).
+10. ✅ **Fas 8** — träd på allmän och privat mark ger en varning om lövskugga,
+    med ungefärliga klockslag där de håller (2026-12-28).
     Inte kontrollerad på plats.
 
 ### Nästa steg

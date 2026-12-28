@@ -110,6 +110,13 @@ jobs:
         run: npm run fetch-city-trees
         continue-on-error: true
 
+      # Träden på privat mark, ur laserskanningen från 2024. Skanningen är
+      # densamma varje månad, men bara kronor nära ett ställe sparas och
+      # ställena ändras. Efter inventeringen, som avgör vilka träd som är kända.
+      - name: Fetch Malmö's tree canopy
+        run: npm run fetch-tree-canopy
+        continue-on-error: true
+
       - name: Rebuild the tagging list
         run: npm run build-tagging-list
 

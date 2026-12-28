@@ -8,6 +8,7 @@ colors:
   line: "#d5dbee"
   sun: "#ffb700"
   sun-soft: "#ffdf4d"
+  sun-leafy: "#9db34a"
   shade: "#2f4aa0"
   night: "#8d97b5"
   map-land: "#ffe57e"
@@ -53,6 +54,8 @@ Variablerna står i `style.css` (`:root`). Kartan läser dem via `readTheme()` i
   fokusramar är blå (`--color-shade`).
 - **Bläck** (`#15204a`): text, ramar, primärknappen, påslagna filter.
 - **Vitt:** hus på kartan, paneler, knappar.
+- **Lövgrönt** (`--color-sun-leafy`): bara i dagsremsan, sol som löv troligen
+  skymmer.
 - Låg sol färgar marken varmare (`drawLowSun()` i `mapView.js`).
 - Molnprognosen på reglaget går från gult (klart) till grått (mulet).
 
@@ -99,7 +102,8 @@ skugga skugga.
 - **Rad:** namn, uppgifter, "till 20:30" eller "från 16:20". Det som är osäkert
   skrivs ut på raden och kortas aldrig av.
 - **Besked:** gul eller blå ruta med "Sol till 19:05" och varför det tar slut.
-- **Dagsremsa:** soluppgång till solnedgång, gult och blått, streck vid vald tid.
+- **Dagsremsa:** soluppgång till solnedgång, gult och blått, grönt där löv
+  troligen skymmer solen, streck vid vald tid.
 - **Tidsdocka:** klockslag, datum, "Nu" (fylld när appen följer klockan),
   reglage från soluppgång till solnedgång, molnprognos.
 - **Ikoner:** egna SVG i 16×16, `src/icons.js`. Alltid dekorativa. Inga emoji.

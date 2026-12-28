@@ -1,7 +1,8 @@
 // Malmö stads trädinventering: varje träd på allmän mark, med kronans bredd.
 // Öppna data, CC0: https://opendata.malmo.se/ (datamängden "Träd").
 //
-// Skriver data/city-trees.json: en rad per träd, [lon, lat, kronbredd i meter].
+// Skriver data/city-trees.json: en rad per träd, [lon, lat, kronbredd i meter],
+// med en etta sist där bredden är gissad.
 // Bara träden inom området i scripts/lib/area.js.
 
 import { readFile, writeFile } from "node:fs/promises";
