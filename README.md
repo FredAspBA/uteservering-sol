@@ -1,20 +1,9 @@
 # Uteservering i solen – Malmö
 
-Visar vilka uteserveringar i Malmö som har direkt solljus just nu,
-eller vid valfri tid/datum du väljer — med hänsyn till skuggor från
-omkringliggande byggnader (inte bara om solen är uppe eller inte).
-Täcker centrala Malmö plus Limhamn, Slottsstaden, Fridhem, Erikslust,
-Fågelbacken, Nobel och Dalaplan — ~940 caféer, restauranger, barer,
-glasställen och bagerier. Sök på namn, och ge tummen upp/ner på om
-sol/skugga-bedömningen stämmer just nu.
-
-Urvalet inkluderar alla ätställen av dessa typer **utom** de som i
-OpenStreetMap uttryckligen taggats `outdoor_seating=no` — de flesta
-riktiga uteserveringar saknar nämligen taggen helt (av 591 ställen i
-centrum var bara 139 taggade "ja" och 34 "nej"; resten otaggade), så att
-kräva ett uttryckligt "ja" gömde välkända ställen som Surf Shack, Hygge
-och Deg Bageri. Baksidan: några ställen utan uteservering kan slinka med
-— tumma gärna ner dem så kan de filtreras i efterhand.
+Visar vilka uteserveringar i Malmö som har sol, vid valfri tid och dag, och
+hur länge den stannar, med hänsyn till skuggor från byggnaderna runt omkring.
+1106 ställen i centrala Malmö, Limhamn, Slottsstaden, Fridhem, Erikslust,
+Fågelbacken, Nobel och Dalaplan.
 
 **Live:** https://fredaspba.github.io/uteservering-sol/
 
@@ -32,65 +21,61 @@ git push
 
 ## Köra appen lokalt
 
-Appen är statisk (ingen backend), men måste köras via en lokal webbserver
-(inte öppnas direkt som `file://`), eftersom den hämtar `.geojson`-filer med
-`fetch()`:
+Appen är statisk men måste köras via en webbserver (inte `file://`):
 
 ```
 npm install
-npm start
+npm start          # http://localhost:5500
 ```
 
-Öppna sedan adressen som skrivs ut (`http://localhost:5500`).
+Service workern (`sw.js`) registreras på localhost bara med `?sw=1`.
+
+## Test
+
+```
+npm test                 # node --test
+npm run validate-seats   # hur bra sittplatserna gissas
+```
 
 ## Uppdatera data
 
-Uteserveringar och byggnader hämtas från OpenStreetMap via Overpass API och
-sparas som statiska GeoJSON-filer i `data/`, så att appen inte behöver
-anropa Overpass vid varje sidladdning (Overpass är hastighetsbegränsat och
-kan vara långsamt). Kör om följande när du vill uppdatera datan:
+Sker automatiskt en gång i månaden (`.github/workflows/refresh-data.yml`).
+Efter ändrad data eller beräkningskod:
 
 ```
-npm run fetch-data
+npm run build-app-data   # data/app/venues.json och city.json, ~10 s
 ```
 
-Byggnadsfrågan delas upp i mindre rutor (tiles) internt eftersom en enda
-stor fråga över hela området annars ofta timeoutar (504) på den publika
-Overpass-instansen.
+Hämta för hand:
 
-## Hur skuggberäkningen fungerar
+```
+npm run fetch-data                  # Overpass, reserv, 20–40 min
+npm run fetch-serving-permits       # Malmö stads register
+npm run fetch-serving-permit-details
+npm run geocode-unverified-venues
+npm run build-tagging-list
+npm run build-app-data
+```
 
-Se `src/shadow.js` för implementationen. Kortfattat: för varje uteservering
-och given tidpunkt räknas solens höjd och riktning ut (`src/sun.js`, via
-SunCalc). Om solen är under horisonten är det "mörkt". Annars dras en
-tänkt stråle från uteserveringen mot solen (upp till 500 m), och om en
-byggnad korsar strålen och är hög nog för att blockera solen vid det
-avståndet (`höjd >= avstånd * tan(solhöjd)`), räknas uteserveringen som
-skuggad.
+`npm run fetch-data-geofabrik` (kräver `osmium`) är workflowets väg.
 
-Kända förenklingar:
-- Byggnadshöjd hämtas från OSM-taggar (`height`, annars
-  `building:levels * 3m`). Cirka 80 % av byggnaderna saknar båda, och får då
-  en uppskattning: först den uppmätta medianhöjden för sin byggnadstyp
-  (villa 3 m, flerbostadshus 12 m, kontor 16,5 m …), annars medianen för
-  höjdtaggade byggnader i omgivningen, och först i sista hand 15 m.
-- Max-avståndet på 500 m kan missa mycket långa skuggor vid väldigt låg
-  solhöjd (nära soluppgång/solnedgång).
-- En uteservering exkluderar sin egen "hem-byggnad" (den byggnad den ligger
-  direkt intill) från skuggberäkningen, så att den inte felaktigt räknas
-  som skuggad av sin egen vägg.
+## Hur sol och skugga räknas
 
-## Sök och kvalitetssäkring (tumme upp/ner)
+Vid databygget räknas för varje ställe en horisontprofil: hur högt husen når
+på himlen i varje riktning. Webbläsaren jämför solens höjd med profilen.
 
-Sökfältet filtrerar uteserveringar på namn (fritext, med autocomplete) och
-zoomar/öppnar automatiskt om exakt en träff matchar.
+- Var gästerna sitter är oftast uppskattat: 3 m framför fasaden mot gatan,
+  om ingen uteservering är inritad i OSM. Det egna huset kan skugga.
+- ~80 % av hushöjderna är uppskattade.
+- Träd, markiser, parasoller och markhöjd räknas inte.
+- Inte testat på riktig telefon eller i Safari/Firefox.
 
-Varje popup har 👍/👎 för "stämmer sol/skugga-bedömningen just nu?". Detta
-loggar en post (byggnad/terrass-id, exakt visat datum+tid, en ögonblicksbild
-av vad algoritmen räknat ut, och ditt svar) till `localStorage` i din
-webbläsare. Tanken är att i efterhand se var skuggberäkningen träffar fel,
-och förbättra `src/shadow.js`. "Exportera bedömningar" laddar ner loggen
-som JSON; "Rensa mina bedömningar" tömmer den på den här enheten.
+## Sök och "Stämmer det?"
+
+Sökfältet söker på namn, gata och typ. När den visade tiden är inom 30
+minuter från nu kan man svara om sol/skugga stämmer. Svaret sparas i
+`localStorage` och skickas till den delade loggen. Svaren kan exporteras och
+rensas i sidfoten.
 
 ### Delad röstlagring (Firebase)
 
@@ -130,8 +115,8 @@ Taggningslistan styr även vad sol-appen (`index.html`) visar. Ett ställe
 göms från kartan om det i den delade `/tagging`-datan har antingen
 `outdoor: "no"` (någon tryckt **Uteservering: Nej**) eller `exclude: true`
 (kryssat **Dölj i appen**). Sol-appen läser `/tagging` en gång vid
-inläsning (`fetchExcludedKeys` i `src/cloudVotes.js`) och filtrerar bort
-dessa terrasser innan kartan ritas — ändringar syns vid nästa sidladdning.
+inläsning (`fetchTagging` i `src/cloud.js`) och filtrerar bort dessa
+ställen — ändringar syns vid nästa sidladdning.
 Om Firebase inte svarar visas allt (kartan är aldrig beroende av synken).
 
 Säkerhetsmodell (se `/tagging`-reglerna i `database.rules.json`): till
@@ -149,37 +134,18 @@ Publicera reglerna på samma sätt som röst-reglerna: klistra in hela
 `database.rules.json` under Realtime Database -> Rules i Firebase Console
 och tryck "Publish".
 
-## Prestanda: spatialt index för byggnader
-
-Med tusentals byggnader (Malmö-området har f.n. ~22 000) är det för
-långsamt att för varje uteservering och varje omberäkning leta igenom hela
-byggnadslistan linjärt — testat gav det ~4-5 sekunder per omberäkning, vilket
-gör tidsreglaget oanvändbart. `src/shadow.js` bygger därför ett enkelt
-rutnätsindex (grid, ~500 m rutor) vid inläsning, så att bara byggnader nära
-varje uteservering behöver kollas. Det sänkte omberäkningstiden till under
-en halv sekund.
-
 ## Säkerhet
 
-- **XSS-fix**: byggnadsnamn (`blocker.name` i popupen) kommer från OSM-taggar
-  — öppen, världsredigerbar data. De escapas nu innan de sätts in i popupens
-  HTML (samma `escapeHtml()` som redan användes för uteserveringsnamn), så
-  att ingen kan köra skadlig kod i besökarens webbläsare genom att tagga en
-  byggnad illvilligt i OpenStreetMap.
-- **SRI (Subresource Integrity)**: SunCalc och Turf.js laddas från CDN:er
-  (jsdelivr) med `integrity`-hashar och exakta versioner, så att
-  filerna vägras laddas om en CDN skulle manipuleras eller bytas ut i det
-  tysta. (Google Fonts CSS undantaget — det svarar med olika innehåll per
-  webbläsare, vilket gör SRI opraktiskt där.)
-- **Firebase-regler**: se avsnittet ovan — append-only, ingen läsning/
-  ändring/radering via klienten, strikt formatvalidering.
-- Ingen känslig data hanteras (inga lösenord, ingen inloggning, inga
-  personuppgifter utöver frivilligt delade sol/skugga-bedömningar).
+- All text från OSM och registret sätts som textnoder (`h()` i `src/dom.js`).
+- Sol-appen laddar inga skript eller typsnitt utifrån. `taggning.html`
+  använder Firebase-SDK och Google Fonts.
+- **Firebase-regler:** se ovan — append-only för röster, strikt validering.
+- Ingen inloggning och inga personuppgifter utöver frivilliga svar.
 
 ## Känd sårbarhet i utvecklingsberoende
 
 `npm audit` flaggar en kritisk sårbarhet i `@xmldom/xmldom` (transitivt via
-`osmtogeojson`). Det paketet används enbart lokalt i `scripts/fetch-data.js`
-för att tolka **JSON**-svar från Overpass (inte XML), och körs aldrig i
+`osmtogeojson`). Det paketet används enbart lokalt i datascripten
+för att tolka **JSON** (inte XML), och körs aldrig i
 webbappen eller mot opålitlig indata, så risken bedöms som låg. Uppdatera
 gärna `osmtogeojson` om en fixad version släpps.

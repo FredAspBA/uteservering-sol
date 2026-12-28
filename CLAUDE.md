@@ -7,9 +7,9 @@ tappa tråden. Uppdatera den när något väsentligt ändras.
 
 ## Vad det är
 
-En statisk webbapp som visar vilka uteserveringar i Malmö som har direkt
-solljus just nu (eller vid valfri tid/datum), med hänsyn till skuggor från
-riktiga byggnaders läge och höjd — inte bara om solen är uppe.
+En statisk webbapp som visar vilka uteserveringar i Malmö som har sol vid
+valfri tid och dag, och hur länge den stannar, med hänsyn till skuggor från
+byggnadernas läge och höjd.
 
 - **Live sol-app:** https://fredaspba.github.io/uteservering-sol/
 - **Live taggningslista:** https://fredaspba.github.io/uteservering-sol/taggning.html
@@ -27,38 +27,30 @@ Prioriterat överst. Bocka av / ta bort rader när de är gjorda.
       De kommer in med den månatliga `refresh-data.yml`-körningen (kan också
       startas för hand). `npm run fetch-data` är bara reserv, se Datapipeline.
       Verifiera efteråt att de nya värdena syns i appen/listan.
-- [ ] **Lägg till saknade ställen i OSM (numera "trevligt att ha", inte
-      blockerande).** Fas 5 del B visar redan 246 sådana ställen (bl.a.
-      "Andys Burgers") direkt på kartan, tydligt OSM-overifierade — men de
-      blir en riktig, kvalitetsgranskad OSM-post (och en exakt position
-      istället för en ungefärlig geokodning) först när någon faktiskt
-      lägger till dem i OSM. Fredrik lägger till i OSM (konto
-      `FredAspBark`); stället flyttas då automatiskt över till att vara en
-      vanlig terrass vid nästa datasynk (försvinner ur unverified-venues,
-      dyker upp i terraces.geojson).
-- [ ] **(Ev.) Web Worker för skuggberäkningen.** Spike 2026-08-15 (vanlig
-      browser): **PROVEN MÖJLIG** — postMessage fungerar perfekt. Backades ut
-      tidigare pga testbrowser-begränsning. Framtida implementering: flytta
-      terrass-loop + spatial index till worker, huvudtråd blir responsive.
-      Skulle ta bort kall-laddningsfrysningen helt (~8.6s → ~5-6s). Arbetsomfattning:
-      refaktor shadow.js arkitektur + Turf.js-serialisering (~2-3 h).
-- [ ] **Löpande:** verifiera att "Dölj i appen" / "Uteservering: Nej" fortsatt
-      döljer rätt ställen när listan växer, och håll `data/geocode-cache.json`
-      med (ny geokodning sker bara för nya dubblettfilialer).
+- [ ] **Rita in uteserveringar i OSM** (`leisure=outdoor_seating`). Det är
+      den säkraste vägen till rätt sol/skugga: bara 15 av 1106 ställen har
+      en inritad yta, resten gissas (se Datapipeline). Samla även in
+      "Stämmer det?"-svar (`/votes`).
+- [ ] **Lägg till saknade ställen i OSM** (inte blockerande). 173 ställen
+      kommer bara ur Malmö stads register och har ungefärlig position. De
+      blir vanliga ställen vid nästa datasynk när de lagts in i OSM.
+- [ ] **Testa på riktig telefon och i Safari/Firefox.** Inget är testat där.
+- [ ] **Undersök Malmö stads öppna data** (opendata.malmo.se). Inte gjort,
+      utvecklingsmiljön spärrar den.
+- [ ] **Löpande:** kontrollera att "Dölj i appen" / "Uteservering: Nej"
+      döljer rätt ställen, och håll `data/geocode-cache.json` med.
 
 Klart arbete står i `docs/historik.md`. Därifrån gäller fortfarande:
 - SMHI: endpointen är `snow1g`. `pmp3g` är avvecklad.
-- `findHomeBuilding()` returnerar en `Set`: en punkt kan ligga i flera
-  OSM-byggnader samtidigt.
 - `taggning.html` läser `taggning-tokens.css`, inte `style.css`.
-- Sätter en regel i `style.css` `display` på ett element som göms med
-  `hidden` behövs också en `[hidden]`-regel, annars syns det ändå.
-- Känt gap: knappar, filter och notiser har kvar emoji som ikoner.
+- `style.css` har en global `[hidden] { display: none !important }`.
+- `taggning.html` använder fortfarande emoji, Firebase-SDK och Google Fonts.
+  Sol-appen gör inget av det.
 
 ## Dokumentation i repot
 
-- `PLAN-datakvalitet.md` — handlingsplanen för datakvalitet (fas 1–6),
-  med uppmätta siffror, utmaningar och motåtgärder per fas.
+- `PLAN-datakvalitet.md` — handlingsplanen för datakvalitet (fas 1–7),
+  med uppmätta siffror per fas. Fas 7: var sitter gästerna?
 - `DATAKALLOR.md` — inventering av datakällor för byggnader, sol, skuggor,
   alkohol och uteservering: licenser, kostnad, länkar, och vad som valdes
   bort och varför. Innehåller även mejlmallen för begäran om allmän handling.
@@ -70,161 +62,84 @@ Klart arbete står i `docs/historik.md`. Därifrån gäller fortfarande:
 
 ```
 npm install
-npm start           # startar scripts/static-server.js på http://localhost:5500
+npm start               # http://localhost:5500 (inte file://, appen använder fetch)
+npm test                # node --test, körs även i .github/workflows/test.yml
+npm run build-app-data  # bygger data/app/*.json, ~10 s
+npm run validate-seats  # mäter hur bra sittplatserna gissas
 ```
-Måste köras via server (inte file://) eftersom appen hämtar .geojson med fetch.
-Deploy = `git add -A && git commit && git push` (Pages bygger om automatiskt).
+Deploy = commit + push till `main` (Pages bygger om automatiskt).
 `gh` CLI finns på `C:\Program Files\GitHub CLI\gh.exe` (inte i PATH).
+Service workern registreras på localhost bara med `?sw=1`.
 
 ## Filkarta
 
-- `index.html` + `src/app.js` — sol-appen (MALMÖ URBAN GRID, se
-  `DESIGN.md`): datum-stegrare, tid-slider, isometrisk skuggkarta ELLER
-  topp-vy-karta (växlingsbara, se `src/mapView.js` nedan), sök/filter,
-  "nära mig"-knappar, resultatlista av building-cards (kompakt rad +
-  lazy-expanderad detalj med sol/skugga + typ + alkohol + gatunamn/Maps-
-  länk/avstånd + tumme upp/ner). Ingen Leaflet/tredjeparts-kartmotor
-  sedan 2026-08-16.
-- `src/isoHero.js` — canvas-renderare för skuggkartan (Byggnader-läget).
-  Läser riktiga byggnader (samma `buildings`-index som `shadow.js`) inom
-  200 m från det fokuserade resultatet, extruderar isometriskt efter
-  riktig höjd, beräknar skuggor med samma formel som `computeShading()`.
-  Anropas `setFocus()` bara vid fokusbyte (kortklick), `render()` varje
-  tidsreglage-tick.
-- `src/mapView.js` — canvas-renderare för Karta-läget (tillagt
-  2026-08-19, se ovan). Syskon till `isoHero.js`, rör den filen inte.
-  Factory-mönster: `createMapView(canvas, controlsEl, {onSelectTerrace})`
-  returnerar `{setData, render, panTo, hasScene}`. Ritar byggnader rakt
-  uppifrån (linjer, ingen extrudering) + statusfärgade terrasspunkter
-  (`STATUS_COLORS`, exporterad från `app.js`), med pan/zoom/klick-för-
-  att-fokusera och "Visa mig"-positionsprick.
-- `src/shadow.js` — skuggberäkning (raycasting mot byggnader, spatialt
-  rutnätsindex). `src/sun.js` — SunCalc-wrapper. `src/dataLoad.js` — laddar
-  geojson + förbereder byggnader/terrasser.
-- `src/votes.js` + `src/cloudVotes.js` — tumme upp/ner (lokalt i
-  localStorage + delat till Firebase). `cloudVotes.js` har även
-  `fetchExcludedKeys()` som sol-appen använder för att dölja ställen.
-- `src/weather.js` — SMHI-molntäckningsprognos, ett anrop per sidladdning
-  (cachas i minnet, hela ~10-dagarsfönstret på en gång). Badge i det
-  expanderade kortet bara vid status "Sol" och bara inom prognosfönstret.
-- `taggning.html` + `src/tagging.js` + `taggning.css` — gemensam
-  taggningslista (se nedan). Läser `taggning-tokens.css` (fryst kopia av
-  den gamla garden-paletten från före 2026-08-16-omdesignen), INTE
-  `style.css` — se den filens egen kommentar innan du ändrar palett/
-  typsnitt i endera filen.
-- `DESIGN.md` — visuellt designsystem för sol-appen (palett, typografi,
-  komponenter, Do's/Don'ts), skrivet från den byggda MALMÖ URBAN GRID-
-  världen 2026-08-16. Gäller INTE `taggning.html`.
-- `scripts/fetch-data.js` — hämtar terrasser + byggnader från Overpass →
-  `data/terraces.geojson`, `data/buildings.geojson`. Manuellt
-  reservalternativ sedan fas 3 (se nedan); inte längre huvudvägen där.
-- `scripts/fetch-data-geofabrik.js` + `.github/workflows/refresh-data.yml`
-  — fas 3, huvudvägen för datahämtning (Geofabrik + osmium, se
-  `PLAN-datakvalitet.md` fas 3 för status). `scripts/check-data-drift.js`
-  är ±20 %-grinden mellan dem och en commit.
-- `scripts/lib/slim-building.js`, `scripts/lib/terrace-categories.js` —
-  delade regler (taggar att behålla, vilka ställen som räknas som
-  terrass) mellan `fetch-data.js` och `fetch-data-geofabrik.js`, så de
-  två hämtningsvägarna inte kan divergera. `scripts/lib/write-geojson-
-  lines.js` — en feature per rad, sorterat på OSM-id (håller `.git` litet).
-- `scripts/build-tagging-list.js` — bygger `data/tagging-list.json` (+ geokodar
-  dubblettfilialer, cachar i `data/geocode-cache.json`).
-- `scripts/fetch-serving-permits.js` — fas 5 del A: hämtar Malmö stads
-  serveringstillstånd-register, matchar mot `data/terraces.geojson` →
-  `data/serving-permits.json`. Se `PLAN-datakvalitet.md` fas 5.
-- `scripts/fetch-serving-permit-details.js` — fas 5 del B-underlag: hämtar
-  detaljsidor för de omatchade registerställena → `data/serving-permit-
-  details.json` (uteservering- och allmänhet-flaggorna), cachad per
-  registerId i `data/serving-permit-details-cache.json` (radera filen för
-  att tvinga en fullständig omhämtning).
-- `scripts/geocode-unverified-venues.js` — fas 5 del B: geokodar
-  registerställen utan OSM-motsvarighet (Nominatim, cachad i `data/
-  geocode-forward-cache.json`) → `data/unverified-venues.geojson`, som
-  `src/dataLoad.js` slår ihop med `terraces.geojson` i minnet. Rör aldrig
-  `terraces.geojson` själv. Se `PLAN-datakvalitet.md` fas 5 för
-  precisions-förbehållet (Sveriges glesa OSM-adresstäckning).
-- `scripts/overture-height-experiment.py` — engångs-valideringsskript (Python,
-  se `PLAN-datakvalitet.md` fas 4) som jämförde Overture Maps' byggnadshöjder
-  mot nuvarande gissningsmodell; slutsats NO-GO, byggs inte in i pipelinen.
-  Kräver `pip install -r scripts/requirements.txt` (repots enda Python-
-  beroende, `duckdb`) — körs med `python scripts/overture-height-experiment.py`.
-- `database.rules.json` — Firebase-regler (måste publiceras manuellt, se nedan).
-- `src/favorites.js` — favoriter i localStorage (`isFavorite`,
-  `toggleFavorite`, `getAllFavorites`, `clearAllFavorites`). Används av
-  kortets favoritknapp och av "Endast favoriter"-filtret i `app.js`.
+Sol-appen (`index.html`, `style.css`, `fonts.css`, `fonts/`), se `DESIGN.md`:
 
-### Karta över `src/app.js`
+| Modul i `src/` | Innehåll |
+|---|---|
+| `app.js` | Tillstånd (tid, filter, valt ställe), kopplar ihop delarna, `?s= ?d= ?t=`-länkar, röster. Börja med `init()`, `setTime()`, `renderList()`, `detail()` |
+| `card.js`, `ranking.js` | Kort och detaljdel; filter och sortering (rena funktioner) |
+| `mapView.js`, `isoHero.js`, `shadowShapes.js` | Karta, isometrisk skuggvy och det de delar (canvas) |
+| `horizon.js`, `day.js`, `sun.js`, `curve.js` | Horisontprofil, dagens soltider, solens läge, dagskurvan |
+| `geo.js`, `heights.js` | Plan geometri och byggnadshöjder, delas med `scripts/` |
+| `venues.js`, `city.js` | Laddar `data/app/venues.json` och `city.json` |
+| `clock.js`, `hours.js`, `labels.js` | Alltid Malmötid; öppettider; typnamn |
+| `dom.js`, `icons.js`, `pwa.js` | `h()`, egna SVG-ikoner, registrering av `sw.js` |
+| `cloud.js`, `votes.js`, `favorites.js`, `weather.js` | Firebase via REST, röster, favoriter, SMHI-moln |
+| `vendor/suncalc.js` | SunCalc (ingen CDN) |
 
-Lång fil, men uppdelad i tydliga block. **Läs bara det block du ska ändra
-i** — hela filen behöver sällan läsas. Blocken ligger i denna ordning uppifrån
-och ner; radnummer utelämnas med flit (de ruttnar vid varje ändring, använd
-`grep -n "function namnet" src/app.js`).
-
-Sedan MALMÖ URBAN GRID-omdesignen 2026-08-16 är "markers" ersatt av
-"entries" (ett per terrass, med `.card` = DOM-noden om den är renderad,
-annars `null` — se `renderVisibleList()`s kommentar för varför bara de
-synliga korten har DOM alls).
-
-| Block | Innehåll |
-|-------|----------|
-| Konstanter & DOM | `MALMO_CENTER`, `STATUS_LABELS`, `STATUS_COLORS`, `STATUS_RANK`, `cssVar()`, DOM-referenser, modultillstånd (`terraces`, `buildings`, `entries`, `filteredSorted`, `focusedEntry`, `isoHero`) |
-| Tid & beräkning | `minutesToHHMM()`, `dateFromInputs()`, `setInputsToNow()`, `stepDate()`, `predictionSnapshot()`, `computeOne()` |
-| Mini-dagstidslinje | `TIMELINE_STEP_MINUTES`, `computeTimeline()`, `timelineHtml()`, `timelineSectionHtml()`, `ensureTimeline()` |
-| Verksamhetstyp & alkohol | `VENUE_LABELS`, `venueInfo()`, `venueLineHtml()`, `unverifiedNoticeHtml()` |
-| Kort (kompakt + detalj) | `STATUS_ICON_SVG`, `whySummary()`, `explainHtml()`, `cardDetailHtml()`, `cardSummaryInnerHtml()`, `buildCardNode()` (bygger en gång), `refreshCardSummary()` (patchar varje tick — läs kommentaren innan du lägger till `.innerHTML` här), `toggleExpand()`, `refreshCardDetail()` |
-| Lista, filter, sortering | `compareEntries()`, `renderVisibleList()`, `applyFilters()`, `loadMoreButton`-hantering |
-| Skuggkarta | `focusEntry()`, `renderIsoHero()` — se även `src/isoHero.js` |
-| Röster & favoriter | `updateVoteCount()`, `wireCardActions()` (kopplar tumme upp/ner + favoritknappen i det expanderade kortet) |
-| Omberäkning | `CHUNK_SIZE`, `yieldToBrowser()`, `recompute()` — se **Prestanda** nedan innan du rör dessa |
-| Filter | `applyFilters()` — text + "Endast alkohol" + "Endast favoriter" i ett svep |
-| "Närmast mig" | `EARTH_RADIUS_M`, `haversineMeters()`, `findNearestMatching()`, `findNearestSunny()`, `findNearestSunnyWithAlcohol()` |
-| Start | `downloadVotesJson()`, `debounce()`, `init()` + alla `addEventListener`-kopplingar sist i filen |
+- `sw.js` + `manifest.json` — installerbar app. Hela appen sparas som en
+  ögonblicksbild; väntar högst 1 s på nätet, sedan visas sparad version.
+  Höj `VERSION` bara om typsnitt eller ikon byts ut.
+- `taggning.html` + `src/tagging.js` + `taggning.css` — taggningslistan (se
+  nedan). Läser `taggning-tokens.css`, inte `style.css`.
+- `scripts/fetch-data-geofabrik.js` — huvudvägen för OSM-data (ställen,
+  byggnader, `basemap.geojson`); `check-data-drift.js` är ±20 %-grinden.
+  `fetch-data.js` (Overpass) är manuell reserv.
+- `scripts/build-app-data.js` — bygger `data/app/`.
+  `validate-seat-position.js` — validering.
+- `scripts/lib/` — `seat-position.js` (var gästerna sitter),
+  `venue-horizon.js`, `register-match.js` (dubbletter mot registret),
+  `city.js`, `basemap.js`, `sea.js`, `opening-hours.js`,
+  `slim-building.js`, `terrace-categories.js`, `write-geojson-lines.js`.
+- `scripts/fetch-serving-permits.js`, `fetch-serving-permit-details.js`,
+  `geocode-unverified-venues.js` — Malmö stads register (fas 5), skriver
+  `serving-permits*.json` och `unverified-venues.geojson`.
+- `scripts/build-tagging-list.js` — bygger `data/tagging-list.json`.
+- `scripts/overture-height-experiment.py` — engångsförsök, NO-GO (fas 4).
+- `database.rules.json` — Firebase-regler (publiceras manuellt, se nedan).
 
 ## Datapipeline (OSM → appen)
 
-Data hämtas inte vid sidladdning, utan sparas som statiska filer. Sedan
-fas 3 sköts det automatiskt: `refresh-data.yml` körs månadsvis (och kan
-triggas manuellt via `workflow_dispatch`) och kör i tur och ordning
-Geofabrik+osmium (terrasser/byggnader) → ±20 %-grinden → fas 5 del A
-(serveringstillstånd) → fas 5 del B (detaljsidor + geokodning av
-OSM-saknade ställen) → `build-tagging-list` → committar bara vid faktisk
-ändring. De tre fas 5-stegen har `continue-on-error`, så en tillfällig
-Malmö-server/Nominatim-störning aldrig blockerar terrass-/
-byggnadsuppdateringen.
+`refresh-data.yml` körs månadsvis (och via `workflow_dispatch`):
+Geofabrik+osmium → ±20 %-grinden → register (fas 5 A och B,
+`continue-on-error`) → `build-tagging-list` → `build-app-data` → `npm test`
+→ commit om något ändrats.
 
-`scripts/fetch-data.js` (Overpass) finns kvar som manuellt
-reservalternativ — för en engångskörning, eller om Geofabrik/osmium av
-någon anledning inte går att använda:
+**Efter ändrad data eller ändring i `horizon.js`, `heights.js` eller
+`scripts/lib/` måste `npm run build-app-data` köras**, annars syns inget i
+appen. Manuell reserv:
 
 ```
-npm run fetch-data           # ~20–40 min: Overpass i rutor, tål 429/504 med backoff
-npm run build-tagging-list   # regenererar tagging-list.json (geokodning cachad)
-git add -A && git commit -m "Refresh OSM data" && git push
+npm run fetch-data           # ~20–40 min via Overpass; kontrollera att basemap.geojson finns
+npm run build-tagging-list
+npm run build-app-data
 ```
 
-Detaljer:
-- Bbox täcker centrala Malmö + Limhamn, Slottsstaden, Fridhem, Erikslust,
-  Fågelbacken, Nobel, Dalaplan. Byggnadsfrågan delas i rutor (annars 504).
-- Terrasfrågan tar caféer/restauranger/barer/pubbar/glass/snabbmat/bagerier
-  m.m. som INTE har `outdoor_seating=no` (de flesta saknar taggen helt i
-  Malmö — ~877 av 938 har "okänd" alkohol, ~760 saknar uteservering-tagg).
-- Byggnadsgeometrin bufras ~0,5 m och förenklas redan i fetch-scriptet
-  (inte i webbläsaren) — annars frös sidan i 60–90 s vid ~900 terrasser.
+`data/app/venues.json` (~230 kB gz) räcker för listan och all sol/skugga;
+`city.json` (~700 kB gz) är kartan och laddas efteråt.
 
-## Prestanda (viktigt — lätt att råka regressa)
+Sittplatsen (`seat-position.js`): `yta` (inritad `leisure=outdoor_seating`),
+`ute` (punkten ligger redan utomhus), `fasad` (3 m framför fasaden mot
+gatan, adressgatan först), `osaker`. Det egna huset räknas som alla andra.
+Senaste körningen: 1106 ställen — yta 15, ute 32, fasad 825, osäker 234.
 
-Med ~940 terrasser och ~25 000 byggnader måste allt tungt undvikas i
-hot-path. Nuvarande läge: kall laddning ~8,6 s, omberäkning (tidsreglage)
-<1 s. Nycklar i `src/shadow.js`:
-- Spatialt rutnätsindex, cellstorlek `GRID_CELL_DEG = 0.001` (~100 m). Större
-  celler = fler kandidatbyggnader per stråle = mycket långsammare.
-- Byggnader bufras i fetch-scriptet, inte i browsern.
-- Billig cirkel-mot-strålsegment-förfiltrering före dyra `turf.lineIntersect`.
-- `src/app.js` kör omberäkning i CHUNK_SIZE-bitar med `await` mellan, så
-  huvudtråden inte fryser.
-- Ingen Web Worker än. En spike 2026-08-15 visade att det går i en vanlig
-  browser; den automatiserade testbrowsern kan inte leverera postMessage från
-  en worker, så prova i en vanlig browser. Se Att göra härnäst.
+## Prestanda
+
+Sol/skugga räknas vid databygget, inte i webbläsaren. Appen slår bara upp i
+horisontprofilen: ett steg på tidsreglaget 0,7 ms, byte av dag cirka 6 ms
+(utvecklingscontainern). Lägg inte tung geometri i webbläsaren. Bara synliga
+kort har DOM (24 åt gången); `card.update()` ska vara billig.
 
 ## Firebase (delad data)
 
@@ -258,14 +173,16 @@ en vän. Kryssläget synkas live via Firebase `/tagging`.
 - **Koppling till sol-appen:** ett ställe göms från kartan om det i
   `/tagging` har `outdoor: "no"` (Uteservering: Nej) ELLER `exclude: true`
   (Dölj i appen). Sol-appen läser `/tagging` en gång vid start
-  (`fetchExcludedKeys`) och filtrerar bort dem. Syns vid nästa sidladdning.
+  (`fetchTagging` i `src/cloud.js`, `applyTagging` i `app.js`), filtrerar
+  bort dem och fyller i uteservering/alkohol som saknas. Syns vid nästa
+  sidladdning.
 
 ## Säkerhet — beslut som tagits
 
-- **XSS:** all OSM-data (namn, byggnadsnamn) escapas / sätts via textContent
-  före DOM-inmatning. Aldrig innerHTML med data.
-- **SRI:** CDN-scripten (SunCalc/Turf) är versionslåsta med
-  integrity-hashar.
+- **XSS:** all OSM- och registerdata sätts som textnoder via `h()` i
+  `src/dom.js`. Aldrig innerHTML med data.
+- **Inga CDN-skript i sol-appen.** SunCalc ligger i `src/vendor/`, typsnitten
+  i `fonts/`.
 - **Firebase `/votes`:** append-only, ej läsbar, strikt validerad.
 - **Firebase `/tagging`:** avsiktligt öppen (länkdelning utan konto), men
   hela noden saknar `.write` (går ej att radera i en begäran), varje
@@ -274,25 +191,18 @@ en vän. Kryssläget synkas live via Firebase `/tagging`.
 
 ## Kända begränsningar / att göra
 
-- **Ställen som saknas helt i OSM** (t.ex. "Andys Burgers") visas sedan
-  fas 5 del B ändå, om de har ett serveringstillstånd hos Malmö stad —
-  men bara med en **ungefärlig** geokodad position (streckad markör,
-  tydlig ⚠️-notis, se `PLAN-datakvalitet.md` fas 5). Ställen som varken
-  finns i OSM eller i det registret syns fortfarande inte alls. Fredrik
-  taggar i OSM (konto `FredAspBark`) för att ge dem en exakt position;
-  när nya taggar gjorts, vänta ~1 h (Overpass-uppdatering, om
-  `fetch-data.js` används) eller till nästa månatliga `refresh-data.yml`-
-  körning (Geofabrik-vägen).
-- En Espresso House-filial fick ingen adress vid geokodning (Nominatim tom
-  träff) — OSM-länken skiljer den ändå.
-- Byggnadshöjd gissas när OSM saknar `height`/`building:levels` (~80 % av
-  byggnaderna): först uppmätt median för byggnadstypen, annars medianen för
-  omgivande höjdtaggade byggnader, och först i sista hand 15 m (~1 500 st).
-  Gissningarna är ungefärliga. Overture och LiDAR är utvärderade och
-  bortvalda (NO-GO), se `PLAN-datakvalitet.md` fas 4 och 6.
-- Skuggor längre än 500 m (mycket låg sol) fångas inte.
+- Sittplatsen är oftast gissad. Mot 10 inritade ytor är nya metoden inte
+  bevisat bättre än den gamla (78,6 % mot 80,9 %), se fas 7.
+- Träd, markiser, parasoller och markhöjd räknas inte.
+- ~80 % av hushöjderna är uppskattade: median för byggnadstypen, annars
+  grannskapets median, sist 15 m (`src/heights.js`). Overture och LiDAR är
+  bortvalda (fas 4 och 6).
+- Hus längre bort än 2 km räknas inte.
+- Registerställen utan OSM-motsvarighet har ungefärlig geokodad position
+  ("osäkert läge"). Ställen som varken finns i OSM eller registret syns inte.
+- En Espresso House-filial fick ingen adress vid geokodning.
 - `npm audit`: `@xmldom/xmldom` (via osmtogeojson) flaggas, men används bara
-  lokalt i fetch-scriptet mot JSON — låg risk. Se README.
+  lokalt i datascripten — låg risk. Se README.
 
 ## Fallback
 

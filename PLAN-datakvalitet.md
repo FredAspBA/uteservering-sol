@@ -645,6 +645,44 @@ konkreta skäl.
 Ej aktuellt: Lantmäteriets Ythöjdmodell (avgiftsbelagd via Geotorget) och
 Googles Solar API (betalt per anrop) — båda faller på avgiftsfrihetskravet.
 
+### Fas 7: var sitter gästerna? (2026-12-28)
+
+**Felet.** Det egna huset räknades aldrig som skuggande, fast 88 % av
+punkterna (1058 av 1200) ligger inne i sitt hus i OSM. Därför hade 84–94 % av
+ställena "sol" mitt på dagen (1088 av 1200 kl 15:30 den 20 juni).
+
+**Åtgärd.** `scripts/lib/seat-position.js` gissar var gästerna sitter: `yta`
+(inritad `leisure=outdoor_seating`), `ute` (punkten redan utomhus), `fasad`
+(3 m framför fasaden mot gatan, adressgatan först), `osaker`. Det egna huset
+räknas som alla andra. Samma tid ger nu 700 av 1106 (63 %). Senaste körningen:
+yta 15, ute 32, fasad 825, osäker 234. Att välja "soligaste sidan" testades,
+gav ingen mätbar vinst och används inte.
+
+**Validering** (`npm run validate-seats`):
+
+| Test | Gammal metod | Ny metod |
+|---|---|---|
+| A. Rätt gata utan att se adressen | – | 329 av 391 (84,1 %) |
+| A. Samma sol/skugga som framför adressgatans fasad | 64,7 % | 95,3 % |
+| B. Samma sol/skugga som på 10 inritade ytor | 80,9 % | 78,6 % |
+
+- A är delvis cirkulärt: facit bygger på samma antagande om 3 m framför
+  fasaden.
+- B visar **ingen påvisad förbättring**. n=10, mest fristående ställen; för
+  lite för att avgöra.
+- Andel sol på 20 inritade ytor: 59,2 %. Över hela listan (kl 8–21,
+  april–september) gick snittet från 73,7 % till 51,9 %.
+
+**Dubbletter.** 84 av 257 registerställen "inte i OSM" fanns redan i OSM under
+nästan samma namn. `scripts/lib/register-match.js` sätter `sameAs` och
+tillståndet följer med till OSM-stället. Taggningslistan har 1116 ställen,
+varav 173 utanför OSM. Uteservering bekräftad för 538 (192 OSM, 346
+registret), alkohol ja för 480 (450 ur registret), öppettider tolkade för 439
+av 456.
+
+**Vägen framåt:** rita in `leisure=outdoor_seating` i OSM, och samla in
+"Stämmer det?"-svaren (`/votes`).
+
 ### Förbättringsförslag utanför datakvalitetsplanen (2026-08-11)
 
 Inte en del av fas 1–6 (som handlar om skugg-/platsdata), men värda att
@@ -717,6 +755,9 @@ nämna som separata, mindre uppslag som kom upp under fas 6-arbetet:
    kartan — inget av det en del av fas 1–6 i sig, men uppslag som kom ur
    arbetet.
 
+9. **Fas 7** — sittplatser byggda 2026-12-28; förbättringen är inte påvisad
+   mot inritade ytor (se avsnittet).
+
 ### Nästa steg
 
 **Inget blockerande kvarstår i den här planen.** Fas 1–6 är alla byggda,
@@ -726,5 +767,4 @@ oscopad "favoriter"-funktion (se förbättringsförslagen ovan).
 Utanför den här planens gränser, men fortsatt öppet (se `CLAUDE.md`):
 Fredriks egen löpande OSM-taggning (konto `FredAspBark`, inte längre
 blockerande sedan registret täcker en del automatiskt), och att lägga
-till de 246 registerplatserna som saknas i OSM helt för en exakt
-position.
+till de 173 registerplatserna som saknas i OSM för en exakt position.

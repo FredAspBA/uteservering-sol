@@ -17,11 +17,15 @@ OSM), så det är här källvalet spelar mest roll.
 | [Lantmäteriet Byggnad Nedladdning, vektor](https://www.lantmateriet.se/sv/geodata/vara-produkter/produktlista/byggnad-nedladdning-vektor/) | Byggnadsyta + ändamål; höjd oklart | CC0 | Gratis | Outforskad |
 | [Lantmäteriet Ythöjdmodell (DSM)](https://www.lantmateriet.se/sv/geodata/vara-produkter/produktlista/ytmodell-fran-flygbilder/) | Bäst — ytmodell inkl. tak | — | **Avgift** via Geotorget | Uteslutet |
 
-Byggnaderna hämtas i praktiken via
-[Overpass API](https://overpass-api.de/) idag, men
-[Geofabrik-extrakt](https://download.geofabrik.de/europe/sweden.html) +
-[osmium](https://osmcode.org/osmium-tool/) är planerat (fas 3) eftersom
-Overpass ger 504-timeouts och luckor i datan.
+Sedan fas 3 hämtas byggnaderna ur
+[Geofabrik-extrakt](https://download.geofabrik.de/europe/sweden.html) med
+[osmium](https://osmcode.org/osmium-tool/); Overpass är manuell reserv.
+
+**Kartunderlaget** (gator, vatten, parker, träd, inritade uteserveringar)
+tas ur samma Geofabrik-utdrag till `data/basemap.geojson` (ODbL).
+
+**Återstår att undersöka:** Malmö stads öppna data-portal
+(opendata.malmo.se). Utvecklingsmiljön spärrar den.
 
 ## Solposition
 
@@ -57,8 +61,9 @@ vad en "ska jag gå nu/idag/imorgon"-app faktiskt behöver.
 
 ## Skuggmetod
 
-Nuvarande: raycasting från terrassens punkt mot byggnadspolygoner, med
-spatialt rutnätsindex (`src/shadow.js`).
+Nuvarande (sedan 2026-12-28): en horisontprofil per ställe, räknad vid
+databygget (`src/horizon.js`). Tidigare: raycasting mot byggnadspolygoner med
+spatialt rutnätsindex.
 
 Alternativ som finns:
 
@@ -79,7 +84,8 @@ Kända blinda fläckar i vår metod, oavsett datakälla:
    skuggavstånd (8 m) — inte att detta blinda fält är litet i
    verkligheten, bara att vår enda gratiskälla för trädpositioner (OSM)
    är för gles för att bygga på. NO-GO att åtgärda med nuvarande data.
-2. **Terrass = punkt, inte yta.** En stråle från en koordinat; halva
+2. **Terrass = punkt, inte yta.** (Inritade ytor och fasadpunkter samplas nu
+   med flera punkter, se `scripts/lib/venue-horizon.js`.) En stråle från en koordinat; halva
    uteserveringen kan ligga i sol. **Mätt 2026-08-11:** av de 113
    way-taggade terrasserna (12 % av 939) har bara ~12 (1,3 % av alla) en
    polygon liten nog att rimligen vara en sittyta — resten är oftast

@@ -29,19 +29,15 @@ tumme-upp/ner-röster).
 
 ## Positioning
 
-Till skillnad från att bara kolla "är solen uppe" eller gissa, räknar appen
-faktisk skuggkastning från riktiga byggnaders läge och (uppskattade) höjder
-för varje enskild uteservering och tidpunkt — en granularitet ingen enkel
-väderapp eller solups-tabell ger.
+Till skillnad från att bara kolla "är solen uppe" räknar appen skuggorna från
+byggnadernas läge och (ofta uppskattade) höjder för varje ställe, och säger
+hur länge solen stannar. Var gästerna sitter är oftast en uppskattning.
 
 ## Operating Context
 
-- Statisk webbapp (isometrisk skuggkarta + resultatlista, ingen tredjeparts
-  kartmotor sedan MALMÖ URBAN GRID-omdesignen 2026-08-15/16), ingen
-  backend-server; data hämtas
-  månatligen via en automatiserad GitHub Actions-pipeline (Geofabrik/OSM +
-  Malmö stads serveringstillståndsregister) och sparas som statiska
-  GeoJSON-filer.
+- Statisk, installerbar webbapp (karta, isometrisk skuggvy och lista), ingen
+  backend. Data hämtas månadsvis av GitHub Actions (Geofabrik/OSM + Malmö
+  stads register), räknas om till `data/app/*.json` och testas före commit.
 - Hostas gratis på GitHub Pages, deploy = push till `main`.
 - Delad data (röster, taggningsstatus) via Firebase Realtime Database, utan
   inloggning för någon användare.
@@ -52,17 +48,14 @@ väderapp eller solups-tabell ger.
 ## Capabilities and Constraints
 
 - Täcker centrala Malmö + Limhamn, Slottsstaden, Fridhem, Erikslust,
-  Fågelbacken, Nobel, Dalaplan — ~940 ätställen.
-- Skuggberäkning: raycasting mot byggnadspolygoner, spatialt rutnätsindex
-  för prestanda (~938 terrasser, ~25 000 byggnader). Max skuggavstånd 500 m
-  (missar mycket låg sol nära gryning/skymning).
-- Byggnadshöjd är ofta en uppskattning (OSM saknar `height`/
-  `building:levels` för ~80 %) — typmedian → grannskapsmedian → 15 m som
-  sista utväg. Overture/LiDAR som höjdkälla utvärderat och avfärdat
-  (NO-GO).
-- Väderbadge (molntäckning) från SMHI:s öppna API, bara när status är "Sol"
-  och datumet ligger inom prognosfönstret.
-- Alkoholfilter på kartan, baserat på OSM-taggar + Malmö stads register.
+  Fågelbacken, Nobel, Dalaplan — 1106 ställen.
+- Sol/skugga ur en förberäknad horisontprofil per ställe (hus inom 2 km,
+  även det egna). Träd, markiser, parasoller och markhöjd räknas inte.
+- Byggnadshöjd är för ~80 % en uppskattning (typmedian → grannskapsmedian →
+  15 m). Overture/LiDAR utvärderade och avfärdade (NO-GO).
+- Molnprognos från SMHI inom prognosfönstret: i statusraden, ovanpå
+  dagskurvan och i kortet vid sol.
+- Alkoholfilter, baserat på OSM-taggar + Malmö stads register.
 - Firebase `/votes` är append-only och oläsbar utifrån; `/tagging` är
   avsiktligt läs-/skrivbar utan inloggning men strikt fältvaliderad och
   saknar `.write` på hela noden.
@@ -84,7 +77,7 @@ inte hitta på siffror utöver vad som faktiskt loggats.
 ## Product Principles
 
 1. **Verklig skugga, inte gissning.** Varje förenkling (byggnadshöjd,
-   500 m-gräns) ska vara medvetet vald och dokumenterad, inte en genväg som
+   sittplats) ska vara medvetet vald och dokumenterad, inte en genväg som
    göms för användaren.
 2. **Data är opt-in och transparent.** Ovanverifierade ställen (t.ex. från
    serveringstillståndsregistret) visas tydligt markerade som sådana,
@@ -101,14 +94,7 @@ inte hitta på siffror utöver vad som faktiskt loggats.
 
 ## Accessibility & Inclusion
 
-**44px WCAG-tryckytor: bekräftat krav** (2026-08-19, beslutat i samband
-med kart-/byggnadsvy-växlingens `/impeccable critique`, se
-`docs/superpowers/specs/2026-08-18-map-view-toggle-design.md` avsnitt 6).
-Alla nya interaktiva kontroller ska ha minst 44×44px tryckyta, samma mått
-som `.card-summary` redan använder. Detta stänger den tidigare öppna
-frågan för framtida arbete — inget behöver längre "behandlas som öppet"
-här. Kravet är inte retroaktivt: `.vote-btn`/`.favorite-btn` (idag
-44×40px) är en känd, oåtgärdad avvikelse, kvar som framtida
-städuppgift, inte en blockare för nytt arbete.
+**44px WCAG-tryckytor: bekräftat krav** (2026-08-19). Alla interaktiva
+kontroller ska ha minst 44×44px träffyta (`--touch` i `style.css`).
 
 Ingen annan formell tillgänglighetsstandard fastställd utöver detta.

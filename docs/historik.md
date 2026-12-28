@@ -123,3 +123,17 @@ Klart arbete, flyttat ordagrant ur `CLAUDE.md`. Gäller inte som instruktioner.
       korrekt `"none"` för den inaktiva canvasen/kontrollraden i alla
       fall, och hero-boxens höjd är en enkel 220–282px istället för
       dubblerad.
+
+## 2026-12-28: sol/skugga förberäknad, ny sol-app
+
+- Horisontprofiler vid databygget i stället för Turf-raycasting i
+  webbläsaren. `src/shadow.js`, `dataLoad.js`, `cloudVotes.js` och
+  CDN-skripten borttagna ur sol-appen. Web Worker-punkten blev därmed
+  överflödig.
+- Det egna huset räknas nu med, och sittplatsen gissas (fas 7 i
+  `PLAN-datakvalitet.md`). Registerdubbletter slagna ihop.
+- Soltider per ställe, dagskurva, sortering, fler filter, ny karta, delbar
+  länk, installerbar app, egna ikoner i stället för emoji (inte i
+  `taggning.html`). Skuggvyn var spegelvänd och skrevs om.
+- Tester (`npm test`) och `test.yml`.
+
