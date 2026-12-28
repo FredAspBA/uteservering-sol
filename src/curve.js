@@ -12,18 +12,21 @@ export function sliderRange(day) {
   return { from: Math.floor((sun.from - 20) / 30) * 30, to: Math.ceil((sun.to + 20) / 30) * 30 };
 }
 
-/** @returns {string} SVG-bana för en fylld kurva i en 1000×100-låda */
-export function curvePath(entries, range) {
+/**
+ * @param {number[][][]} lists - soltiderna för varje ställe
+ * @returns {string} SVG-bana för en fylld kurva i en 1000×100-låda
+ */
+export function curvePath(lists, range) {
   const n = Math.round((range.to - range.from) / STEP) + 1;
   // Räkna på/av-händelser i stället för att fråga varje ställe vid varje steg.
   const delta = new Int32Array(n + 1);
-  for (const { intervals } of entries) {
+  for (const intervals of lists) {
     for (const [a, b] of intervals) {
       delta[Math.max(0, Math.ceil((a - range.from) / STEP))]++;
       delta[Math.min(n, Math.ceil((b - range.from) / STEP))]--;
     }
   }
-  const total = Math.max(1, entries.length);
+  const total = Math.max(1, lists.length);
   let sum = 0;
   let d = `M0 ${H}`;
   for (let i = 0; i < n; i++) {

@@ -166,6 +166,8 @@ Klart arbete, flyttat ordagrant ur `CLAUDE.md`. Gäller inte som instruktioner.
 - Stadens träd ger varningen "mycket lövskugga" (fas 8). Senare samma dag kom
   träden på privat mark med (laserskannade kronor), och ungefärliga klockslag
   för lövskuggan där de håller.
+- Sol per sida av huset när ingen vet vilken sida serveringen ligger på, och
+  serveringstillstånden kopplade till 42 fler OSM-ställen (fas 7).
 - Från #8 följde avrundningen till 6 decimaler med: `buildings.geojson` gick
   från 10,8 till 7,8 MB. Resten av #8 (Turf-fri `shadow.js`, laddning i bitar)
   gällde kod som inte finns kvar. 22 ställen med två lika nära fasader bytte

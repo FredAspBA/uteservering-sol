@@ -26,7 +26,7 @@ export function createIsoHero(canvas) {
 
   let venue = null;
   let city = null;
-  let frame = { sun: null, status: "night", blocker: null };
+  let frame = { sun: null, statuses: ["night"], blocker: null }; // ett läge per sida, se Venue.sides
   let heading = 0; // bäringen kameran tittar åt
   let scene = null; // husen i ritordning för den här vridningen
 
@@ -380,19 +380,24 @@ export function createIsoHero(canvas) {
   }
 
   function drawMarker(ctx, cam) {
+    const dot = (x, y, r, status) => {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = theme[status] ?? theme.night;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = theme.bg;
+      ctx.stroke();
+    };
+    // De andra sidorna som serveringen kan ligga på.
+    venue.sides.slice(1).forEach((s, i) => dot(...cam.point(s.x - venue.x, s.y - venue.y), 5, frame.statuses[i + 1]));
     const [x, y] = cam.point(0, 0);
     ctx.beginPath();
     ctx.ellipse(x, y, 13, 13 * FLAT, 0, 0, Math.PI * 2);
     ctx.lineWidth = 2;
     ctx.strokeStyle = theme.sun;
     ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(x, y, 6, 0, Math.PI * 2);
-    ctx.fillStyle = theme[frame.status] ?? theme.night;
-    ctx.fill();
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = theme.bg;
-    ctx.stroke();
+    dot(x, y, 6, frame.statuses[0]);
   }
 
   function text(ctx, string, x, y, color) {

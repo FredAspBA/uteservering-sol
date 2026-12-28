@@ -2,22 +2,39 @@
 // först när någon öppnar den.
 
 import { duration, hhmm } from "./clock.js";
+import { without } from "./day.js";
 import { h, setText } from "./dom.js";
 import { icon } from "./icons.js";
-import { VENUE_LABELS } from "./labels.js";
+import { VENUE_LABELS, compass } from "./labels.js";
 import { isLeafy } from "./ranking.js";
 
-const STATUS_ICON = { sun: "sun", shade: "shade", night: "night" };
-const COMPASS = ["norr", "nordost", "öster", "sydost", "söder", "sydväst", "väster", "nordväst"];
-export const compass = (deg) => COMPASS[Math.round(deg / 45) % 8];
+const swedishList = (items) => items.join(", ").replace(/, ([^,]*)$/, " och $1");
+
+/** Sidorna som har sol, och de som inte har det. */
+function splitSides({ venue, moment }) {
+  const labels = (inSun) => venue.sides.filter((_, i) => (moment.sides[i].status === "sun") === inSun).map((s) => s.label);
+  return { sunny: labels(true), shady: labels(false) };
+}
+
+/** "sun", "part" (sol på någon sida), "shade" eller "night". Styr ikon och färg. */
+export const lookOf = ({ status, part }) => (part ? "part" : status);
 
 export const meters = (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
 const interval = ([a, b]) => `${hhmm(a)}–${hhmm(b)}`;
 
 /** Rubriken och raden under, till höger på kortet. */
-export function verdict({ moment }, minutes) {
+export function verdict(entry, minutes) {
+  const { moment, venue } = entry;
+  if (moment.part) {
+    const { sunny, shady } = splitSides(entry);
+    if (sunny.length === 1) return { title: "Sol på en sida", detail: `mot ${sunny[0]} till ${hhmm(moment.until)}` };
+    return { title: `Sol på ${sunny.length} av ${venue.sides.length} sidor`, detail: shady.length === 1 ? `inte mot ${shady[0]}` : `mot ${swedishList(sunny)}` };
+  }
   if (moment.status === "sun") return { title: `Sol till ${hhmm(moment.until)}`, detail: `${duration(moment.until - minutes)} kvar` };
-  if (moment.next) return { title: `Sol från ${hhmm(moment.next[0])}`, detail: `till ${hhmm(moment.next[1])}` };
+  if (moment.next) {
+    const { label } = venue.sides[moment.nextSide];
+    return { title: `Sol från ${hhmm(moment.next[0])}`, detail: `${label ? `mot ${label} ` : ""}till ${hhmm(moment.next[1])}` };
+  }
   return moment.status === "night"
     ? { title: "Mörkt", detail: "solen är nere" }
     : { title: "Skugga", detail: "ingen mer sol i dag" };
@@ -59,16 +76,16 @@ export function createCard(entry, ctx) {
     strip
   );
   const node = h("li.card", { "data-id": venue.id }, summary, body);
-  let shownStatus = null;
+  let shownLook = null;
   let shownDay = null;
 
   /** Billig uppdatering: körs för varje synligt kort medan slidern dras. */
   function update({ day, minutes, range, expanded, focused }) {
-    const { status } = entry.moment;
-    if (status !== shownStatus) {
-      iconSlot.replaceChildren(icon(STATUS_ICON[status]));
-      node.dataset.status = status;
-      shownStatus = status;
+    const look = lookOf(entry.moment);
+    if (look !== shownLook) {
+      iconSlot.replaceChildren(icon(look));
+      node.dataset.status = look;
+      shownLook = look;
     }
     const v = verdict(entry, minutes);
     setText(title, v.title);
@@ -88,11 +105,17 @@ export function createCard(entry, ctx) {
         .join(" · ")
     );
     if (day !== shownDay) {
-      // Guld där det är sol, dämpat guld där löv troligen skymmer den.
-      strip.style.backgroundImage = [
-        stripGradient(entry.leaves, range, "var(--color-sun-leafy)"),
-        stripGradient(entry.intervals, range, "var(--color-sun)"),
-      ].join(", ");
+      // Guld där det är sol, dämpat guld där löv troligen skymmer den. Halv
+      // höjd där det bara gäller någon sida av huset.
+      const { intervals, everywhere, leaves } = entry;
+      const layers = [
+        [without(leaves, without(leaves, everywhere)), "var(--color-sun-leafy)", "100%"],
+        [everywhere, "var(--color-sun)", "100%"],
+        [leaves, "var(--color-sun-leafy)", "50%"],
+        [intervals, "var(--color-sun)", "50%"],
+      ];
+      strip.style.backgroundImage = layers.map(([list, color]) => stripGradient(list, range, color)).join(", ");
+      strip.style.backgroundSize = layers.map(([, , height]) => `100% ${height}`).join(", ");
       shownDay = day;
     }
     const pos = (minutes - range.from) / (range.to - range.from);
@@ -113,7 +136,15 @@ export function createCard(entry, ctx) {
 
 // ---------- Detaljdelen ----------
 
-function positionText({ source, facing, street }) {
+/** Saknas tillstånd kan det bero på att registret har ett annat namn, så det är inget nej. */
+function alcoholText({ alcohol, alcoholSource }) {
+  if (alcohol === "yes") return `Serverar alkohol${alcoholSource === "register" ? " (Malmö stads register)" : ""}`;
+  if (alcohol === "no") return "Serverar inte alkohol";
+  return "Alkohol: okänt. Inget serveringstillstånd hittat i Malmö stads register.";
+}
+
+function positionText({ source, facing, street, sides }) {
+  if (sides.length > 1) return "Kartan säger inte på vilken sida av huset uteserveringen ligger, så solen räknas för varje sida.";
   if (source === "yta") return "Uteserveringen är inritad i OpenStreetMap, så läget är exakt.";
   if (source === "ute") return "Läget kommer från OpenStreetMap.";
   if (source === "fasad") return `Uppskattat läge: framför fasaden mot ${compass(facing)}${street ? `, ${street}` : ""}.`;
@@ -123,18 +154,39 @@ function positionText({ source, facing, street }) {
 /** Varför är det sol eller skugga? */
 function reason({ entry, sun, blocker }) {
   const height = `Solen står ${sun.altitudeDeg.toFixed(0)}° högt i ${compass(sun.bearingDeg)}`;
-  if (entry.moment.status === "night") return "Solen är under horisonten.";
-  if (entry.moment.status === "sun") return `${height} och inget hus når över den${entry.leafUntil !== null ? ", men löv skymmer den troligen" : ""}.`;
-  if (!blocker) return `${height}, men skyms av hus.`;
+  const { status, part } = entry.moment;
+  if (status === "night") return "Solen är under horisonten.";
+  if (status === "sun" && !part) return `${height} och inget hus når över den${entry.leafUntil !== null ? ", men löv skymmer den troligen" : ""}.`;
+  const lead = part ? `${height}. Mot ${blocker?.side ?? swedishList(splitSides(entry).shady)} skyms den` : `${height}${blocker ? " och" : ", men"} skyms`;
+  if (!blocker) return `${lead} av hus.`;
   const { building, distance, requiredHeight, own } = blocker;
   const who = own ? "det egna huset" : (building.name ?? (building.street ? `ett hus på ${building.street}` : "ett hus"));
-  return `${height} och skyms av ${who}, ${Math.max(1, Math.round(distance))} m bort. Huset är cirka ${Math.round(building.height)} m högt. ${Math.ceil(requiredHeight)} m räcker för att skymma.`;
+  return `${lead} av ${who}, ${Math.max(1, Math.round(distance))} m bort. Huset är cirka ${Math.round(building.height)} m högt. ${Math.ceil(requiredHeight)} m räcker för att skymma.`;
+}
+
+/** Dagens soltider, en rad per sida när serveringen kan ligga på flera. */
+function sunFacts({ venue, sides, sideLeaves, intervals }, fact) {
+  if (sides.length === 1) return [fact("sun", intervals.length ? `Sol i dag: ${intervals.map(interval).join(", ")}` : "Ingen sol alls den här dagen.")];
+  const times = (list) => list.map(interval).join(", ");
+  return sides.map((list, i) => {
+    const text = list.length ? `sol ${times(list)}` : "ingen sol den här dagen";
+    const leaves = sideLeaves[i].length ? `, trolig lövskugga ${times(sideLeaves[i])}` : "";
+    return fact(list.length ? "sun" : "shade", `Mot ${venue.sides[i].label}: ${text}${leaves}`);
+  });
+}
+
+function voteQuestion({ status, part }) {
+  if (part) return "Är du där? Har uteserveringen sol nu?";
+  return `Är du där? Stämmer det att det är ${status === "sun" ? "sol" : "skugga"} nu?`;
 }
 
 /** Klockslag när de är säkra nog, annars bara hur mycket det rör sig om. */
 function leafText(entry) {
-  if (!entry.leaves.length && !entry.leafShade) return null;
-  const what = entry.leaves.length
+  const timed = entry.sideLeaves.some((list) => list.length);
+  if (!timed && !entry.leafShade) return null;
+  // Med flera sidor står tiderna redan vid varje sida, se sunFacts().
+  if (timed && entry.sides.length > 1) return "Lövskuggan är ungefärlig och inte inräknad i soltiderna.";
+  const what = timed
     ? `Löv skymmer troligen solen ungefär ${entry.leaves.map(interval).join(", ")}.`
     : `Träd med löv skymmer ${isLeafy(entry) ? "det mesta" : "en del"} av solen här.`;
   return `${what} Det är inte inräknat i soltiderna.`;
@@ -142,7 +194,7 @@ function leafText(entry) {
 
 /**
  * @param {object} o
- * @param {{building, distance, requiredHeight, own: boolean}|null} o.blocker
+ * @param {{building, distance, requiredHeight, own: boolean, side: string|null}|null} o.blocker
  * @param {string|null} o.clouds
  * @param {"up"|"down"|null|undefined} o.vote - undefined döljer frågan
  */
@@ -156,17 +208,17 @@ export function cardDetail({ entry, sun, blocker, clouds, vote, showOnMap, on })
 
   return [
     h("p.card-reason", {}, reason({ entry, sun, blocker })),
-    fact("sun", entry.intervals.length ? `Sol i dag: ${entry.intervals.map(interval).join(", ")}` : "Ingen sol alls den här dagen."),
+    ...sunFacts(entry, fact),
     clouds && fact("cloud", clouds),
     hours && fact("clock", hours),
-    venue.alcohol && fact("glass", venue.alcohol === "yes" ? `Serverar alkohol${venue.alcoholSource === "register" ? " (Malmö stads register)" : ""}` : "Serverar inte alkohol"),
+    fact("glass", alcoholText(venue)),
     fact(
       venue.source === "osaker" ? "warning" : "route",
       positionText(venue),
       " ",
       venue.source !== "yta" && link(edit, venue.unverified ? "Lägg till stället i OpenStreetMap" : "Rita in den i OpenStreetMap")
     ),
-    !venue.outdoorSource && fact("warning", "Ingen källa bekräftar att stället har uteservering."),
+    !venue.outdoorSource && fact("warning", `Ingen källa bekräftar att stället har uteservering.${venue.indoorPermit ? " Serveringstillståndet hos Malmö stad gäller inte uteservering." : ""}`),
     venue.roof && fact("warning", "Platsen ligger under ett tak, så solen når kanske inte in."),
     leaves && fact("warning", leaves),
     h(
@@ -188,7 +240,7 @@ export function cardDetail({ entry, sun, blocker, clouds, vote, showOnMap, on })
       h(
         "div.card-vote",
         { role: "group", "aria-label": "Stämmer det?" },
-        h("span", {}, `Är du där? Stämmer det att det är ${entry.moment.status === "sun" ? "sol" : "skugga"} nu?`),
+        h("span", {}, voteQuestion(entry.moment)),
         h("button.vote", { type: "button", "aria-pressed": String(vote === "up"), onclick: () => on.vote("up") }, icon("up"), "Ja"),
         h("button.vote", { type: "button", "aria-pressed": String(vote === "down"), onclick: () => on.vote("down") }, icon("down"), "Nej")
       ),

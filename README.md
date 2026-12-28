@@ -43,7 +43,7 @@ Sker automatiskt en gång i månaden (`.github/workflows/refresh-data.yml`).
 Efter ändrad data eller beräkningskod:
 
 ```
-npm run build-app-data   # data/app/venues.json och city.json, ~10 s
+npm run build-app-data   # data/app/venues.json och city.json, ~20 s
 ```
 
 Hämta för hand:

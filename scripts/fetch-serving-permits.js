@@ -22,6 +22,7 @@ import * as cheerio from "cheerio";
 import { toMeters } from "../src/geo.js";
 import { loadBasemap, readJson } from "./lib/city.js";
 import { namedPlaces } from "./lib/named-places.js";
+import { matchByAddress } from "./lib/register-match.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const dataDir = join(__dirname, "..", "data");
@@ -81,7 +82,7 @@ function tagAddress(p) {
   const street = p["addr:street"];
   if (!street) return "";
   const num = p["addr:housenumber"];
-  return num ? `${street} ${num}` : street;
+  return /^\d/.test(num ?? "") ? `${street} ${num}` : street; // inte "Brygga 1"
 }
 
 async function loadOsmTerraces() {
@@ -160,7 +161,7 @@ function matchAgainstOsm(registerRows, osmTerraces, distanceToAddress) {
     else addTo(byNameOnly, t.normName, t);
   }
 
-  return registerRows.map((row) => {
+  const rows = registerRows.map((row) => {
     const hasAlcoholPermit = row.sprit || row.vin || row.starkol || row.aja || row.alp;
     const normName = normalizeName(row.name);
     const normStreet = normalizeStreet(row.address);
@@ -189,15 +190,27 @@ function matchAgainstOsm(registerRows, osmTerraces, distanceToAddress) {
     // "write uncertain matches to a review list instead of guessing"
     // rule from PLAN-datakvalitet.md fas 5.
 
+    return { ...row, hasAlcoholPermit, matchedOsmId: match ? match.id : null, matchConfidence };
+  });
+
+  // Resten: snarlika namn på samma adress ("La Grappa" / "Grappa, Restaurang").
+  const taken = new Set(rows.map((r) => r.matchedOsmId).filter(Boolean));
+  const similar = matchByAddress(
+    rows.filter((r) => !r.matchedOsmId).map((r) => ({ id: r.registerId, name: r.name, address: r.address })),
+    osmTerraces.filter((t) => !taken.has(t.id)).map((t) => ({ id: t.id, name: t.name, address: t.addr, x: t.xy[0], y: t.xy[1] })),
+    distanceToAddress
+  );
+  const osmById = new Map(osmTerraces.map((t) => [t.id, t]));
+  return rows.map((r) => {
+    const id = r.matchedOsmId ?? similar.get(r.registerId) ?? null;
     return {
-      ...row,
-      hasAlcoholPermit,
-      matchedOsmId: match ? match.id : null,
-      matchConfidence,
+      ...r,
+      matchedOsmId: id,
+      matchConfidence: r.matchConfidence ?? (id ? "similar" : null),
       // Only meaningful when matched: was this OSM place's alcohol status
       // actually unknown before the register resolved it? That's the
       // number that says how much this run is actually worth.
-      resolvesUnknownAlcohol: Boolean(match && match.alcohol === "unknown" && hasAlcoholPermit),
+      resolvesUnknownAlcohol: Boolean(id && osmById.get(id).alcohol === "unknown" && r.hasAlcoholPermit),
     };
   });
 }
@@ -242,12 +255,14 @@ async function main() {
 
   const strong = matched.filter((r) => r.matchConfidence === "strong").length;
   const weak = matched.filter((r) => r.matchConfidence === "weak").length;
-  const unmatched = matched.length - strong - weak;
+  const similar = matched.filter((r) => r.matchConfidence === "similar").length;
+  const unmatched = matched.length - strong - weak - similar;
   const resolves = matched.filter((r) => r.resolvesUnknownAlcohol).length;
 
   console.log(`\nMatchning mot data/terraces.geojson (${osmTerraces.length} OSM-ställen):`);
   console.log(`  ${strong} starka matchningar (namn + gata)`);
   console.log(`  ${weak} svaga matchningar (bara namn, OSM saknar addr:street)`);
+  console.log(`  ${similar} snarlika namn på samma adress`);
   console.log(`  ${unmatched} omatchade (finns i registret, ingen säker OSM-motsvarighet)`);
   console.log(`\n${resolves} av matchningarna löser ett tidigare alcohol=unknown OSM-ställe till alkohol: ja.`);
   console.log(`\nSkrev data/serving-permits.json (${matched.length} rader).`);

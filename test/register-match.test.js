@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { matchNearby, nameKey, namesMatch } from "../scripts/lib/register-match.js";
+import { matchByAddress, matchNearby, nameKey, namesMatch } from "../scripts/lib/register-match.js";
 import { namedPlaces } from "../scripts/lib/named-places.js";
 import { rect, street } from "./helpers.js";
 
@@ -17,6 +17,30 @@ test("olika ställen blandas inte ihop", () => {
   assert.equal(namesMatch("Lilla Torg", "Stora Torg"), null);
   assert.equal(namesMatch("Pizzeria", "Restaurang"), null); // bara ord som alla har
   assert.notEqual(nameKey("Bär"), nameKey("Bar Bor")); // ä är inte a
+});
+
+test("namnet får stå inne i det andra, om det säger något", () => {
+  assert.equal(namesMatch("Hollandia", "Konditori Hollandia"), "part");
+  assert.equal(namesMatch("Grappa, Restaurang", "La Grappa"), "part");
+  assert.equal(namesMatch("Elite Hotel Savoy/Bishops Arms", "The Bishops Arms"), "part");
+  assert.equal(namesMatch("Restaurang BYN", "Byn Matbar"), "prefix");
+  assert.equal(namesMatch("House of Soul", "Grill House"), null);
+  assert.equal(namesMatch("Aiko Sushi", "Sushi Bar"), null); // sushi har många
+  assert.equal(namesMatch("Best Western Hotel Royal", "Bistro Royal"), null);
+});
+
+test("adressen avgör när registret saknar position", () => {
+  const register = [{ id: "r1", name: "Hollandia", address: "Södra Förstadsgatan   8" }];
+  const osm = (address, id = "o1") => ({ id, name: "Konditori Hollandia", address, x: 0, y: 0 });
+  const away = (m) => () => m;
+  assert.equal(matchByAddress(register, [osm("Södra Förstadsgatan 8")], away(null)).get("r1"), "o1");
+  assert.equal(matchByAddress(register, [osm("Södra Förstadsgatan 80")], away(0)).size, 0);
+  assert.equal(matchByAddress(register, [osm("Baltzarsgatan 8")], away(0)).size, 0);
+  assert.equal(matchByAddress(register, [osm("")], away(20)).get("r1"), "o1");
+  assert.equal(matchByAddress(register, [osm("")], away(200)).size, 0);
+  assert.equal(matchByAddress(register, [osm("")], away(null)).size, 0);
+  // Två lika troliga: hellre ingen träff än fel.
+  assert.equal(matchByAddress(register, [osm("", "o1"), osm("", "o2")], away(20)).size, 0);
 });
 
 const at = (id, name, x, address = "") => ({ id, name, address, x, y: 0 });
