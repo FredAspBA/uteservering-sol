@@ -47,8 +47,8 @@ hur länge solen stannar. Var gästerna sitter är oftast en uppskattning.
 
 ## Capabilities and Constraints
 
-- Täcker centrala Malmö + Limhamn, Slottsstaden, Fridhem, Erikslust,
-  Fågelbacken, Nobel, Dalaplan — 1106 ställen.
+- Täcker centrala Malmö + Västra hamnen, Kirseberg, Limhamn, Slottsstaden, Fridhem, Erikslust,
+  Fågelbacken, Nobel, Dalaplan — 1115 ställen.
 - Sol/skugga ur en förberäknad horisontprofil per ställe (hus inom 2 km,
   även det egna). Träd, markiser, parasoller och markhöjd räknas inte.
 - Byggnadshöjd är för ~80 % en uppskattning (typmedian → grannskapsmedian →

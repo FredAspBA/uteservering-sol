@@ -28,10 +28,10 @@ Prioriterat överst. Bocka av / ta bort rader när de är gjorda.
       startas för hand). `npm run fetch-data` är bara reserv, se Datapipeline.
       Verifiera efteråt att de nya värdena syns i appen/listan.
 - [ ] **Rita in uteserveringar i OSM** (`leisure=outdoor_seating`). Det är
-      den säkraste vägen till rätt sol/skugga: bara 15 av 1106 ställen har
+      den säkraste vägen till rätt sol/skugga: bara 18 av 1115 ställen har
       en inritad yta, resten gissas (se Datapipeline). Samla även in
       "Stämmer det?"-svar (`/votes`).
-- [ ] **Lägg till saknade ställen i OSM** (inte blockerande). 173 ställen
+- [ ] **Lägg till saknade ställen i OSM** (inte blockerande). 130 ställen
       kommer bara ur Malmö stads register och har ungefärlig position. De
       blir vanliga ställen vid nästa datasynk när de lagts in i OSM.
 - [ ] **Testa på riktig telefon och i Safari/Firefox.** Inget är testat där.
@@ -100,6 +100,7 @@ Sol-appen (`index.html`, `style.css`, `fonts.css`, `fonts/`), se `DESIGN.md`:
   `validate-seat-position.js` — validering.
 - `scripts/lib/` — `seat-position.js` (var gästerna sitter),
   `venue-horizon.js`, `register-match.js` (dubbletter mot registret),
+  `area.js` (området som hämtas), `named-places.js` (avstånd till en adress),
   `city.js`, `basemap.js`, `sea.js`, `opening-hours.js`,
   `slim-building.js`, `terrace-categories.js`, `write-geojson-lines.js`.
 - `scripts/fetch-serving-permits.js`, `fetch-serving-permit-details.js`,
@@ -115,6 +116,12 @@ Sol-appen (`index.html`, `style.css`, `fonts.css`, `fonts/`), se `DESIGN.md`:
 Geofabrik+osmium → ±20 %-grinden → register (fas 5 A och B,
 `continue-on-error`) → `build-tagging-list` → `build-app-data` → `npm test`
 → commit om något ändrats.
+
+Skydd: om stadens server är nere, eller registret krympt mer än 20 %, används
+förra gångens register och körningen visar en varning (hände 2026-12-27 och
+28). Nätfel sparas aldrig som "ingen adress". `test/data.test.js` stoppar
+commiten om för få ställen finns kvar. Registerställen utanför området i
+`area.js` visas inte.
 
 **Efter ändrad data eller ändring i `horizon.js`, `heights.js` eller
 `scripts/lib/` måste `npm run build-app-data` köras**, annars syns inget i
@@ -132,7 +139,11 @@ npm run build-app-data
 Sittplatsen (`seat-position.js`): `yta` (inritad `leisure=outdoor_seating`),
 `ute` (punkten ligger redan utomhus), `fasad` (3 m framför fasaden mot
 gatan, adressgatan först), `osaker`. Det egna huset räknas som alla andra.
-Senaste körningen: 1106 ställen — yta 15, ute 32, fasad 825, osäker 234.
+Senaste körningen: 1115 ställen — yta 18, ute 38, fasad 863, osäker 196.
+
+Kartans skuggor räknar med husets höjd minus 1 m (gästen sitter), samma som
+`horizon.js`. Ändras det ena måste det andra ändras, annars säger kartan och
+listan olika.
 
 ## Prestanda
 
@@ -191,8 +202,8 @@ en vän. Kryssläget synkas live via Firebase `/tagging`.
 
 ## Kända begränsningar / att göra
 
-- Sittplatsen är oftast gissad. Mot 10 inritade ytor är nya metoden inte
-  bevisat bättre än den gamla (78,6 % mot 80,9 %), se fas 7.
+- Sittplatsen är oftast gissad. Mot 13 inritade ytor är nya metoden inte
+  bevisat bättre än den gamla (78,4 % mot 77,9 %), se fas 7.
 - Träd, markiser, parasoller och markhöjd räknas inte.
 - ~80 % av hushöjderna är uppskattade: median för byggnadstypen, annars
   grannskapets median, sist 15 m (`src/heights.js`). Overture och LiDAR är
