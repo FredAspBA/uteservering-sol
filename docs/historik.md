@@ -144,3 +144,10 @@ Klart arbete, flyttat ordagrant ur `CLAUDE.md`. Gäller inte som instruktioner.
       1280 px. Fullt utzoomad är den oförändrad. Rättades också: filter
       följt av zoom innan datan laddats kraschade kartan. Provat i huvudlös
       Chrome vid 375 px (touch) och 1280 px (mus), inte på en fysisk telefon.
+- [x] **Kartvyn zoomar närmare — klart 2026-12-28.** Fredrik provade
+      nypzoomen på sin telefon: den fungerar, men det gick inte att komma
+      nära nog. Gränsen är flyttad från 200 till 25 m radie. Vid 375 px visar kartan då
+      ~95 × 61 m i stället för ~760 × 490 m. Vid 200 m låg 761 av 1187
+      punkter närmare varandra än 14 px, vid 25 m är det 182 (de ligger
+      inom ~4 m från en annan). Provat i Chrome vid 375 px (touch) och
+      1280 px (mus och tangentbord).
