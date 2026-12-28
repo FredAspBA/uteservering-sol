@@ -19,11 +19,17 @@ import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import * as cheerio from "cheerio";
+import { toMeters } from "../src/geo.js";
+import { loadBasemap, readJson } from "./lib/city.js";
+import { namedPlaces } from "./lib/named-places.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const dataDir = join(__dirname, "..", "data");
 
 const LIST_URL = "https://restaurang.malmo.se/AlktWebbforms/Restaurants";
+const WEAK_MATCH_STREET_M = 250;
+const ATTEMPTS = 3;
+const RETRY_MS = 30000;
 const USER_AGENT = "uteservering-sol data sync (github.com/FredAspBA/uteservering-sol)";
 
 // ---------- normalization for matching ----------
@@ -90,6 +96,7 @@ async function loadOsmTerraces() {
       return {
         id,
         name: p.name || "",
+        xy: toMeters(...f.geometry.coordinates),
         addr,
         normName: normalizeName(p.name),
         normStreet: normalizeStreet(addr),
@@ -102,7 +109,7 @@ async function loadOsmTerraces() {
 // ---------- register side (the live HTML) ----------
 
 async function fetchListPage() {
-  const res = await fetch(LIST_URL, { headers: { "User-Agent": USER_AGENT } });
+  const res = await fetch(LIST_URL, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(30000) });
   if (!res.ok) throw new Error(`Malmö stad list page: HTTP ${res.status}`);
   return res.text();
 }
@@ -138,7 +145,7 @@ function parseListPage(html) {
 
 // ---------- matching ----------
 
-function matchAgainstOsm(registerRows, osmTerraces) {
+function matchAgainstOsm(registerRows, osmTerraces, distanceToAddress) {
   // Index OSM terraces by (normName, normStreet) so a lookup is O(1) per
   // register row instead of O(register x osm).
   const byNameAndStreet = new Map();
@@ -166,7 +173,11 @@ function matchAgainstOsm(registerRows, osmTerraces) {
       match = strongCandidates[0];
       matchConfidence = "strong"; // name AND street both matched, unambiguously
     } else if (strongCandidates.length === 0) {
-      const weakCandidates = byNameOnly.get(normName) || [];
+      // Bara namnet stämmer: registrets gata, torg eller park måste finnas i
+      // närheten, annars är det en annan krog med samma namn.
+      const weakCandidates = (byNameOnly.get(normName) || []).filter(
+        (t) => (distanceToAddress(row.address, ...t.xy) ?? Infinity) <= WEAK_MATCH_STREET_M
+      );
       if (weakCandidates.length === 1) {
         match = weakCandidates[0];
         matchConfidence = "weak"; // name matched, but OSM has no addr:street to confirm against
@@ -191,23 +202,41 @@ function matchAgainstOsm(registerRows, osmTerraces) {
   });
 }
 
+/**
+ * Stadens server svarar inte alltid. Då används förra gångens rader, så att
+ * nya OSM-ställen ändå jämförs med registret. En underhållssida svarar också
+ * 200, så ett register som krympt mycket räknas som ett fel.
+ */
+async function loadRegister() {
+  const previous = JSON.parse(await readFile(join(dataDir, "serving-permits.json"), "utf8").catch(() => "[]"));
+  let problem = "";
+  for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
+    if (attempt > 1) await new Promise((r) => setTimeout(r, RETRY_MS));
+    try {
+      const rows = parseListPage(await fetchListPage());
+      if (rows.length && rows.length >= previous.length * 0.8) return rows;
+      problem = `bara ${rows.length} rader mot ${previous.length} förra gången`;
+    } catch (err) {
+      problem = err.cause?.code ?? err.message;
+    }
+    console.log(`  försök ${attempt} av ${ATTEMPTS}: ${problem}`);
+  }
+  if (!previous.length) throw new Error(`Registret gick inte att hämta: ${problem}`);
+  // "::warning::" syns överst på körningens sida i GitHub.
+  console.log(`::warning::Malmö stads register gick inte att hämta (${problem}). Förra gångens ${previous.length} rader används.`);
+  return previous;
+}
+
 // ---------- main ----------
 
 async function main() {
   console.log(`Hämtar ${LIST_URL} ...`);
-  const html = await fetchListPage();
-  const registerRows = parseListPage(html);
+  const registerRows = await loadRegister();
   console.log(`${registerRows.length} tillståndshavare i registret.`);
 
-  // En underhållssida svarar också 200. Hellre förra månadens register än ett
-  // tomt: då skulle hundratals ställen tyst försvinna ur appen.
-  const previous = JSON.parse(await readFile(join(dataDir, "serving-permits.json"), "utf8").catch(() => "[]"));
-  if (!registerRows.length || registerRows.length < previous.length * 0.8) {
-    throw new Error(`Bara ${registerRows.length} rader mot ${previous.length} förra gången. Skriver inget.`);
-  }
-
   const osmTerraces = await loadOsmTerraces();
-  const matched = matchAgainstOsm(registerRows, osmTerraces);
+  const distanceToAddress = namedPlaces(loadBasemap(await readJson("basemap.geojson")));
+  const matched = matchAgainstOsm(registerRows, osmTerraces, distanceToAddress);
 
   await writeFile(join(dataDir, "serving-permits.json"), JSON.stringify(matched, null, 2) + "\n");
 

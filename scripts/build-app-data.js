@@ -17,7 +17,6 @@ import { join } from "node:path";
 import { AZ_FROM, AZ_TO, encodeHorizon } from "../src/horizon.js";
 import { ORIGIN_LAT, ORIGIN_LON, buildGrid, pointInRings, toLonLat } from "../src/geo.js";
 import { dataDir, loadCity, loadVenues, readJson } from "./lib/city.js";
-import { namedPlaces } from "./lib/named-places.js";
 import { parseOpeningHours } from "./lib/opening-hours.js";
 import { assignSeatings, seatPosition } from "./lib/seat-position.js";
 import { seaRings } from "./lib/sea.js";
@@ -25,7 +24,6 @@ import { venueHorizon } from "./lib/venue-horizon.js";
 import { VENUE_LABELS } from "../src/labels.js";
 
 const TREE_NEAR_M = 8;
-const WEAK_MATCH_STREET_M = 250;
 
 const city = await loadCity();
 const allVenues = await loadVenues();
@@ -35,20 +33,8 @@ assignSeatings(city.seatings, allVenues);
 
 const permits = await readJson("serving-permits.json").catch(() => []);
 const details = new Map((await readJson("serving-permit-details.json").catch(() => [])).map((d) => [d.registerId, d]));
+// Matchningen, med kontroll av avståndet, görs i fetch-serving-permits.js.
 const permitByOsmId = new Map(permits.filter((p) => p.matchedOsmId).map((p) => [p.matchedOsmId, p]));
-const distanceToAddress = namedPlaces(city.layers);
-
-/**
- * Registerraden för ett OSM-ställe. En svag matchning (bara namnet stämmer)
- * godtas bara om registrets gata, torg eller park också finns i närheten, annars kan det vara en
- * annan krog med samma namn.
- */
-function permitFor(v) {
-  const p = permitByOsmId.get(v.id);
-  if (!p) return null;
-  if (p.matchConfidence === "strong") return p;
-  return (distanceToAddress(p.address, v.x, v.y) ?? Infinity) <= WEAK_MATCH_STREET_M ? p : null;
-}
 
 // ---------- Ställen ----------
 
@@ -71,7 +57,7 @@ function buildVenue(v) {
   const type = venueType(p);
   const seat = seatPosition(v, city);
   const [seatLon, seatLat] = toLonLat(seat.x, seat.y);
-  const permit = permitFor(v);
+  const permit = permitByOsmId.get(v.id);
   const detail = permit && details.get(permit.registerId);
 
   const drinksByType = type === "bar" || type === "pub" || type === "biergarten" || p.microbrewery === "yes";

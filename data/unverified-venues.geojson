@@ -874,25 +874,6 @@
     },
     {
       "type": "Feature",
-      "id": "malmo-register/1267",
-      "properties": {
-        "name": "Dojo Sushi",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "1267",
-        "registerAddress": "Krankajen   2",
-        "sameAs": "node/1677336094"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          12.9902665,
-          55.6154864
-        ]
-      }
-    },
-    {
-      "type": "Feature",
       "id": "malmo-register/2647",
       "properties": {
         "name": "Doori Västra hamnen",
@@ -1402,25 +1383,6 @@
         "coordinates": [
           13.042488,
           55.6064667
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "id": "malmo-register/392",
-      "properties": {
-        "name": "Glasklart Restaurang",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "392",
-        "registerAddress": "Dockplatsen 1",
-        "sameAs": "node/1677336044"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          12.9890085,
-          55.6152208
         ]
       }
     },
@@ -2711,25 +2673,6 @@
     },
     {
       "type": "Feature",
-      "id": "malmo-register/1471",
-      "properties": {
-        "name": "Mygel",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "1471",
-        "registerAddress": "Lodgatan   3 B",
-        "sameAs": "node/8193728899"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          13.0205545,
-          55.6163958
-        ]
-      }
-    },
-    {
-      "type": "Feature",
       "id": "malmo-register/360",
       "properties": {
         "name": "Mässingshornet Restaurang & Musikpub",
@@ -2985,25 +2928,6 @@
         "coordinates": [
           13.0001261,
           55.6071256
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "id": "malmo-register/1365",
-      "properties": {
-        "name": "Pivo",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "1365",
-        "registerAddress": "Västergatan   6",
-        "sameAs": "node/3357955289"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          12.9970113,
-          55.6065666
         ]
       }
     },

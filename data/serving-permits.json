@@ -1007,9 +1007,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": "node/444881626",
-    "matchConfidence": "weak",
-    "resolvesUnknownAlcohol": true
+    "matchedOsmId": null,
+    "matchConfidence": null,
+    "resolvesUnknownAlcohol": false
   },
   {
     "registerId": "297",
@@ -2106,9 +2106,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/1677336094",
+    "matchConfidence": "strong",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "295",
@@ -2991,9 +2991,9 @@
       "11:00—03:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/1677336044",
+    "matchConfidence": "strong",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "16",
@@ -6037,9 +6037,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/8193728899",
+    "matchConfidence": "strong",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "2626",
@@ -6938,8 +6938,8 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
+    "matchedOsmId": "node/3357955289",
+    "matchConfidence": "weak",
     "resolvesUnknownAlcohol": false
   },
   {
@@ -7581,8 +7581,8 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": "node/8606570482",
-    "matchConfidence": "strong",
+    "matchedOsmId": "node/14460876565",
+    "matchConfidence": "weak",
     "resolvesUnknownAlcohol": true
   },
   {
@@ -7939,9 +7939,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/2943366166",
+    "matchConfidence": "strong",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "117",
