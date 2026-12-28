@@ -24,8 +24,18 @@ Sedan fas 3 hämtas byggnaderna ur
 **Kartunderlaget** (gator, vatten, parker, träd, inritade uteserveringar)
 tas ur samma Geofabrik-utdrag till `data/basemap.geojson` (ODbL).
 
-**Återstår att undersöka:** Malmö stads öppna data-portal
-(opendata.malmo.se). Utvecklingsmiljön spärrar den.
+**Malmö stads öppna data** ([opendata.malmo.se](https://opendata.malmo.se/),
+undersökt 2026-12-28, allt nedan är CC0):
+
+- **Träd: används.** 94 000 träd på allmän mark med kronans bredd, uppdateras
+  dagligen. Ingen höjd. Hämtas av `scripts/fetch-city-trees.js`.
+- **Uteserveringar, markupplåtelser: finns inte** som datamängd. Se
+  [stadens sida om uteserveringar](https://malmo.se/For-foretag-och-verksamheter/Verksamhet-pa-offentliga-platser/Oppna-en-uteservering.html)
+  för hur tillstånden ges.
+- **Byggnader (primärkartan):** ytor med typ och status, inga höjder. Ger
+  inget utöver OSM.
+- **Trädkrontäckning 2024:** all grönska över 2 m ur laserdata, även på privat
+  mark, 276 MB. Inte använd, men kan ge träden på innergårdar.
 
 ## Solposition
 

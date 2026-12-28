@@ -156,4 +156,5 @@ Klart arbete, flyttat ordagrant ur `CLAUDE.md`. Gäller inte som instruktioner.
 - Soltider per ställe, dagskurva, sortering, fler filter, ny karta, delbar
   länk, installerbar app, egna ikoner i stället för emoji (inte i
   `taggning.html`). Skuggvyn var spegelvänd och skrevs om.
+- Stadens träd ger varningen "mycket lövskugga" (fas 8).
 - Tester (`npm test`) och `test.yml`.

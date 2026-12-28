@@ -688,6 +688,28 @@ byggnader.
 **Vägen framåt:** rita in `leisure=outdoor_seating` i OSM, och samla in
 "Stämmer det?"-svaren (`/votes`).
 
+### Fas 8: träd (2026-12-28)
+
+Fas 6 avfärdade träd, för bara 1,2 % av terrasserna hade ett träd i OSM inom
+skuggavstånd. Det var OSM som saknade träden. Stadens egen inventering har
+54 181 träd i området, med kronans bredd.
+
+`scripts/lib/tree-shade.js` räknar hur stor del av solen kl 10–21 (20 juni och
+20 augusti) som går genom en krona, bland den sol som husen släpper fram.
+
+| Antagen trädhöjd | Snitt | Ställen med minst hälften |
+|---|---|---|
+| 30 % lägre | 12,4 % | 124 |
+| 3 m + 1,3 × kronans bredd (används) | 15,1 % | 152 |
+| 30 % högre | 17,0 % | 174 |
+
+Med rätt punkter för inritade ytor och OSM-träd på övrig mark blir det 162
+ställen, bl.a. Far i Hatten och Boulebar i Folkets Park.
+
+Andelen visas som en varning maj–oktober och ändrar inte soltiderna. Sittplatsen
+är gissad på några meter när och en krona är 5–10 m bred, så vilka minuter ett
+träd skymmer går inte att säga. **Inte kontrollerat på plats.**
+
 ### Förbättringsförslag utanför datakvalitetsplanen (2026-08-11)
 
 Inte en del av fas 1–6 (som handlar om skugg-/platsdata), men värda att
@@ -762,6 +784,8 @@ nämna som separata, mindre uppslag som kom upp under fas 6-arbetet:
 
 9. **Fas 7** — sittplatser byggda 2026-12-28; förbättringen är inte påvisad
    mot inritade ytor (se avsnittet).
+10. ✅ **Fas 8** — stadens träd ger en varning om lövskugga (2026-12-28).
+    Inte kontrollerad på plats.
 
 ### Nästa steg
 

@@ -37,8 +37,6 @@ Prioriterat överst. Bocka av / ta bort rader när de är gjorda.
 - [ ] **Prova på en riktig telefon** (iPhone/Safari och gärna Android), och i
       Firefox. Mest kartans nypzoom och hur mjukt den ritas. Provat
       2026-12-28 med simulerad touch i Chrome, inte på en fysisk skärm.
-- [ ] **Undersök Malmö stads öppna data** (opendata.malmo.se). Inte gjort,
-      utvecklingsmiljön spärrar den.
 - [ ] **Löpande:** kontrollera att "Dölj i appen" / "Uteservering: Nej"
       döljer rätt ställen, och håll `data/geocode-cache.json` med.
 
@@ -102,12 +100,14 @@ Sol-appen (`index.html`, `style.css`, `fonts.css`, `fonts/`), se `DESIGN.md`:
   `validate-seat-position.js` — validering.
 - `scripts/lib/` — `seat-position.js` (var gästerna sitter),
   `venue-horizon.js`, `register-match.js` (dubbletter mot registret),
+  `tree-shade.js` (andel av solen bakom träd), `city-trees.js`,
   `area.js` (området som hämtas), `named-places.js` (avstånd till en adress),
   `city.js`, `basemap.js`, `sea.js`, `opening-hours.js`,
   `slim-building.js`, `terrace-categories.js`, `write-geojson-lines.js`.
 - `scripts/fetch-serving-permits.js`, `fetch-serving-permit-details.js`,
   `geocode-unverified-venues.js` — Malmö stads register (fas 5), skriver
   `serving-permits*.json` och `unverified-venues.geojson`.
+- `scripts/fetch-city-trees.js` — stadens träd, skriver `city-trees.json`.
 - `scripts/build-tagging-list.js` — bygger `data/tagging-list.json`.
 - `scripts/overture-height-experiment.py` — engångsförsök, NO-GO (fas 4).
 - `database.rules.json` — Firebase-regler (publiceras manuellt, se nedan).
@@ -116,7 +116,7 @@ Sol-appen (`index.html`, `style.css`, `fonts.css`, `fonts/`), se `DESIGN.md`:
 
 `refresh-data.yml` körs månadsvis (och via `workflow_dispatch`):
 Geofabrik+osmium → ±20 %-grinden → register (fas 5 A och B,
-`continue-on-error`) → `build-tagging-list` → `build-app-data` → `npm test`
+`continue-on-error`) → stadens träd (samma) → `build-tagging-list` → `build-app-data` → `npm test`
 → commit om något ändrats.
 
 Skydd: om stadens server är nere, eller registret krympt mer än 20 %, används
@@ -142,6 +142,10 @@ Sittplatsen (`seat-position.js`): `yta` (inritad `leisure=outdoor_seating`),
 `ute` (punkten ligger redan utomhus), `fasad` (3 m framför fasaden mot
 gatan, adressgatan först), `osaker`. Det egna huset räknas som alla andra.
 Senaste körningen: 1116 ställen — yta 18, ute 38, fasad 863, osäker 197.
+
+`treeShade` är hur stor del av sommarsolen (kl 10–21) som går genom en
+trädkrona, 20–100 %. Den ändrar inte soltiderna. Från 50 % står det "mycket
+lövskugga" på kortet och stället sorteras lägre, bara maj–oktober.
 
 Kartans skuggor räknar med husets höjd minus 1 m (gästen sitter), samma som
 `horizon.js`. Ändras det ena måste det andra ändras, annars säger kartan och
@@ -209,7 +213,9 @@ en vän. Kryssläget synkas live via Firebase `/tagging`.
 
 - Sittplatsen är oftast gissad. Mot 13 inritade ytor är nya metoden inte
   bevisat bättre än den gamla (78,4 % mot 77,9 %), se fas 7.
-- Träd, markiser, parasoller och markhöjd räknas inte.
+- Träd ger bara en varning, inte ändrade soltider: höjden är uppskattad ur
+  kronans bredd och sittplatsen gissad. Träd på privat mark saknas oftast.
+- Markiser, parasoller och markhöjd räknas inte.
 - ~80 % av hushöjderna är uppskattade: median för byggnadstypen, annars
   grannskapets median, sist 15 m (`src/heights.js`). Overture och LiDAR är
   bortvalda (fas 4 och 6).
