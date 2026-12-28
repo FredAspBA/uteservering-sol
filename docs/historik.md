@@ -164,4 +164,8 @@ Klart arbete, flyttat ordagrant ur `CLAUDE.md`. Gäller inte som instruktioner.
   länk, installerbar app, egna ikoner i stället för emoji (inte i
   `taggning.html`). Skuggvyn var spegelvänd och skrevs om.
 - Stadens träd ger varningen "mycket lövskugga" (fas 8).
+- Från #8 följde avrundningen till 6 decimaler med: `buildings.geojson` gick
+  från 10,8 till 7,8 MB. Resten av #8 (Turf-fri `shadow.js`, laddning i bitar)
+  gällde kod som inte finns kvar. 22 ställen med två lika nära fasader bytte
+  gissad plats, träffsäkerheten är oförändrad (fas 7).
 - Tester (`npm test`) och `test.yml`.

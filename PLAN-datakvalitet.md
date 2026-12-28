@@ -662,16 +662,16 @@ gav ingen mätbar vinst och används inte.
 
 | Test | Gammal metod | Ny metod |
 |---|---|---|
-| A. Rätt gata utan att se adressen | – | 343 av 407 (84,3 %) |
+| A. Rätt gata utan att se adressen | – | 341 av 407 (83,8 %) |
 | A. Samma sol/skugga som framför adressgatans fasad | 65,0 % | 95,3 % |
-| B. Samma sol/skugga som på 13 inritade ytor | 77,9 % | 78,4 % |
+| B. Samma sol/skugga som på 13 inritade ytor | 78,0 % | 78,5 % |
 
 - A är delvis cirkulärt: facit bygger på samma antagande om 3 m framför
   fasaden.
 - B visar **ingen påvisad förbättring**. n=13, mest fristående ställen; för
   lite för att avgöra.
 - Andel sol på 21 inritade ytor: 61,1 %. Över hela listan (kl 8–21,
-  april–september) gick snittet från 73,9 % till 51,5 %.
+  april–september) gick snittet från 73,9 % till 51,6 %.
 
 **Dubbletter.** 101 av 232 registerställen "inte i OSM" fanns redan i OSM under
 nästan samma namn, ibland med ett eller två teckens skillnad ("Ölkaféet"/

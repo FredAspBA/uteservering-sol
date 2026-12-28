@@ -14,7 +14,7 @@ const DATASET = "https://opendata-api.malmo.se/api/3/action/package_show?id=trad
 const file = join(dataDir, "city-trees.json");
 
 async function get(url) {
-  const res = await fetch(url, { headers: { "User-Agent": "uteservering-sol data sync" }, signal: AbortSignal.timeout(120000) });
+  const res = await fetch(url, { headers: { "User-Agent": "node" }, signal: AbortSignal.timeout(120000) });
   if (!res.ok) throw new Error(`HTTP ${res.status} från ${new URL(url).host}`);
   return res;
 }

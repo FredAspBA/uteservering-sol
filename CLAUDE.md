@@ -136,7 +136,7 @@ npm run build-app-data
 ```
 
 `data/app/venues.json` (~230 kB gz) räcker för listan och all sol/skugga;
-`city.json` (~700 kB gz) är kartan och laddas efteråt.
+`city.json` (~760 kB gz) är kartan och laddas efteråt.
 
 Sittplatsen (`seat-position.js`): `yta` (inritad `leisure=outdoor_seating`),
 `ute` (punkten ligger redan utomhus), `fasad` (3 m framför fasaden mot
@@ -212,7 +212,7 @@ en vän. Kryssläget synkas live via Firebase `/tagging`.
 ## Kända begränsningar / att göra
 
 - Sittplatsen är oftast gissad. Mot 13 inritade ytor är nya metoden inte
-  bevisat bättre än den gamla (78,4 % mot 77,9 %), se fas 7.
+  bevisat bättre än den gamla (78,5 % mot 78,0 %), se fas 7.
 - Träd ger bara en varning, inte ändrade soltider: höjden är uppskattad ur
   kronans bredd och sittplatsen gissad. Träd på privat mark saknas oftast.
 - Markiser, parasoller och markhöjd räknas inte.
@@ -234,7 +234,15 @@ designen (före sommarträdgårds-omdesignen) om man vill jämföra/återgå.
 ## Arbetssätt som fungerat bra
 
 Fredrik vill att man bygger på och redirectar vid behov, verifierar i
-webbläsaren (via preview/Chrome-verktygen) och är ärlig om vad som testats
-kontra inte. Testa gärna i en NY flik om en flik blivit seg (händer efter
-många tunga sidladdningar i samma session). Skärmbilder kan ibland timeouta
-i testmiljön — DOM-frågor via javascript_tool är då pålitligare.
+webbläsaren och är ärlig om vad som testats kontra inte.
+
+**Molnsessioner HAR en webbläsare.** Chromium och Playwright är
+förinstallerade (`createRequire(import.meta.url)("playwright")` — vanlig
+ESM-`import` hittar den inte från scratchpad). Kör `node
+scripts/static-server.js` i bakgrunden och gå mot `http://localhost:5500`.
+SMHI och Firebase går bara att nå från molnmiljön "uteservering-sol"; annars
+visar appen inga moln, vilket är väntat och inte ett fel. Skriv aldrig
+testdata till Firebase. `/votes` går inte att städa. Mät blockerande uppgifter
+med en `PerformanceObserver` på `longtask`, installerad via
+`page.addInitScript()` så den hinner före sidans egna skript. Testa gärna i en
+NY flik om en flik blivit seg.
