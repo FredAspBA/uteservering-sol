@@ -880,7 +880,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1267",
-        "registerAddress": "Krankajen   2"
+        "registerAddress": "Krankajen   2",
+        "sameAs": "node/1677336094"
       },
       "geometry": {
         "type": "Point",
@@ -1412,7 +1413,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "392",
-        "registerAddress": "Dockplatsen 1"
+        "registerAddress": "Dockplatsen 1",
+        "sameAs": "node/1677336044"
       },
       "geometry": {
         "type": "Point",
@@ -2715,7 +2717,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1471",
-        "registerAddress": "Lodgatan   3 B"
+        "registerAddress": "Lodgatan   3 B",
+        "sameAs": "node/8193728899"
       },
       "geometry": {
         "type": "Point",
@@ -2733,7 +2736,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "360",
-        "registerAddress": "Kirsebergsgatan 32"
+        "registerAddress": "Kirsebergsgatan 32",
+        "sameAs": "node/7442016894"
       },
       "geometry": {
         "type": "Point",
@@ -2770,7 +2774,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "95",
-        "registerAddress": "Vattenverksvägen 20"
+        "registerAddress": "Vattenverksvägen 20",
+        "sameAs": "node/7442076279"
       },
       "geometry": {
         "type": "Point",
@@ -4060,7 +4065,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1456",
-        "registerAddress": "Lundavägen  71"
+        "registerAddress": "Lundavägen  71",
+        "sameAs": "node/10752148659"
       },
       "geometry": {
         "type": "Point",
