@@ -4,6 +4,123 @@ Referensmaterial från genomgången 2026-08-07 av vilka källor som finns för
 byggnader, solposition, skuggor, alkohol och uteservering. Handlingsplanen
 ligger i `PLAN-datakvalitet.md`; det här är underlaget bakom den.
 
+Kompletterat 2026-12-28 med en genomgång av alternativ till OSM, se
+avsnittet närmast nedan. Flera rader längre ner är rättade i samma veva.
+
+## Alternativ till OSM (genomgång 2026-12-28)
+
+**Slutsats: behåll OSM som stomme och komplettera.** Ingen annan källa har
+både ställen, taggen `outdoor_seating`, byggnader och en licens som tillåter
+att datan lagras i repot. Två kompletteringar är värda att bygga: Malmö stads
+trädkronor, och Overtures positioner för de registerställen som ligger
+tydligt fel.
+
+Allt som står som "mätt" är kört mot riktiga filer 2026-12-28 i appens bbox
+(`55.558,12.895,55.615,13.035`). Skripten var engångskod och är inte sparade.
+
+| Källa | Kan ersätta | Fördelar | Nackdelar | Bedömning |
+|---|---|---|---|---|
+| **OSM** (idag) | – | Enda öppna källan med `outdoor_seating`. Fredrik kan rätta själv. Ett flöde för ställen och byggnader | 762 av 943 ställen saknar `outdoor_seating`. Höjd saknas på ~80 % av husen. Träd nästan inte alls. ODbL smittar härledda databaser | **Behåll** |
+| **[Malmö stads öppna data](https://opendata.malmo.se/en)** | Byggnadsytor, träd | CC0, inget konto, uppdateras löpande. Laserskannade trädkronor från juli 2024 | Inga serveringar. Inga hushöjder i filerna. Bara Malmö | **Komplettera (träd)** |
+| **[Overture Places](https://docs.overturemaps.org/guides/places)** | Ställen | CDLA-Permissive/Apache/CC0, ingen OSM-data i, ny version varje månad, inget konto | Ingen uppgift om uteservering. Dubbletter, bolagsnamn och stängda ställen följer med | **Komplettera (positioner)** |
+| **Overture Buildings** | Byggnadshöjd | Fler hus med höjd än OSM | Fortfarande bara Microsofts ML-höjder i december 2026, samma som föll i fas 4 | **NO-GO står kvar** |
+| **[Foursquare OS Places](https://docs.foursquare.com/data-products/docs/places-os-data-schema)** | Ställen | Apache 2.0 | `outdoorseating` finns i betalversionens schema, inte bekräftat i den öppna. Ingår redan delvis i Overture | **Nej**, ta Overture |
+| **[Google Places](https://developers.google.com/maps/documentation/places/web-service/data-fields)** | Ställen, uteservering | Fältet `outdoorSeating`, troligen bäst täckning | Villkoren stoppar oss, se nedan | **Uteslutet** |
+| **[Lantmäteriet Byggnad](https://geotorget.lantmateriet.se/geodataprodukter/byggnad-nedladdning-vektor-api)** | Byggnadsytor | Officiell, CC BY 4.0, avgiftsfri | Konto och juridisk prövning. Hittade inget höjdattribut | **Nej**, Malmös fil är enklare |
+
+### Ställen: Overture mot OSM (mätt)
+
+- 82 % av våra namngivna OSM-ställen (750 av 915) finns i Overture. Median
+  för lägesskillnaden är 8,7 m. Kontroll med ställena flyttade 700 m gav
+  0,5–1,2 % träffar, så matchningen är inte slump.
+- Omvänt saknas alltså nästan vart femte OSM-ställe. Ett byte vore ett
+  steg bakåt, även bortsett från att uteserveringstaggen försvinner.
+- **Registerställena är där Overture gör nytta, men bara mot grova fel.** Av
+  de 257 ställen som saknas i OSM och bara har geokodad position finns 137
+  (53 %) i Overture med samma eller nästan samma namn och samma gatuadress.
+  31 av dem ligger mer än 50 m från vår punkt.
+- Facit finns för 63 av de 137, i form av ett OSM-ställe på samma adress. När
+  punkterna skiljer mer än 50 m låg Overture rätt i 6 fall av 6 (vår punkt
+  var 83–630 m fel, Overtures 3–16 m). När de ligger nära varandra är vår
+  geokodning minst lika bra. **Regel: byt position bara när avståndet är över
+  50 m.** Då byter 4–15 av de 31 sol/skugga-status beroende på klockslag
+  (kört med riktiga `computeShading()`).
+- 736 matställen med confidence ≥ 0,77 finns varken i `terraces.geojson`
+  eller i registret. **Läs det som ett tak, inte som saknade ställen.**
+  Många är inomhus (Emporia), bolagsnamn eller nedlagda, och ställen med
+  `outdoor_seating=no` räknas med eftersom vi filtrerar bort dem. Siffran är
+  inte avstämd mot hela OSM (Overpass svarade inte). Bra som tipslista för
+  taggning, inte som data att visa direkt.
+
+### Träd: omprövar NO-GO från fas 6 (mätt)
+
+Fas 6 avfärdade träd för att OSM var för glest. Malmö stad har två
+CC0-lager som ändrar det:
+
+- [Träd](https://opendata-api.malmo.se/dataset/trad): 94 339 inventerade träd
+  på allmän platsmark, ofta med krondiameter men utan höjd.
+- [Trädkrontäckning 2024](https://opendata-api.malmo.se/dataset/tradkrontackning-2024):
+  all grönska över 2 m, laserskannad i juli 2024. Omfattar även privat mark.
+
+| Terrasser med träd inom | OSM (fas 6) | Malmö, träd | Malmö, kronor ≥ 10 m² |
+|---|---|---|---|
+| 8 m | 1,2 % | 5,4 % | 20,0 % |
+| 15 m | 3,9 % | 29,2 % | 50,5 % |
+
+Effekten på appen: andel av ställena som appen kallar soliga men där en
+krona står mellan stället och solen. **Kronhöjden är antagen**, den finns inte
+i lagret, så spannet är 6–15 m höga träd:
+
+| Tidpunkt | Soliga enligt appen | Troligen i trädskugga |
+|---|---|---|
+| 21 juni 15:00 | 1 095 | 3–8 % |
+| 21 juni 18:00 | 875 | 7–24 % |
+| 21 juni 20:00 | 497 | 29–51 % |
+| 1 sept 17:00 | 828 | 9–30 % |
+
+Det är i nivå med eller större än hela vinsten av bättre höjdgissning i
+fas 1 (+2,8–8,2 %). Beräkningen räknar inte med sol som slinker in under
+kronan, eller att träden är kala på vintern, så den lutar åt för mycket
+skugga. Kronorna inom 60 m från en terrass blir ~0,6 MB gzip mot
+byggnadernas 1,08 MB.
+
+### Byggnader: Malmös primärkarta mot OSM (mätt)
+
+Ytorna är ungefär likvärdiga. 17 % av kommunens hus ≥ 20 m² saknas i OSM,
+men 3 492 av 4 364 är under 50 m², alltså mest förråd och garage. Bara 28
+terrasser har ett saknat hus ≥ 200 m² inom 50 m. Primärkartan har bara fälten
+`TYP` och `STATUS`, ingen höjd, och är enligt kommunen inte komplett. Inget
+skäl att byta. Att lägga till småhusen med gissad höjd skulle göra skuggorna
+sämre.
+
+### Höjd: läget har ändrats sedan augusti
+
+- Kommunen laserskannade i juli 2024 (enligt kronlagrets beskrivning) och har
+  en [3D-stadsmodell](https://malmo.se/Bo-och-leva/Bygga-och-bo/Lantmateri-kartor-och-matning/Stadens-kartor/3D-stadsmodell.html)
+  som det går att beställa utdrag ur. Pris och licens är inte kontrollerade,
+  malmo.se gick inte att öppna från molnsessionen. **Billigaste nästa steg är ett mejl** till
+  `sbk.geodata@malmo.se` (GIS-enheten, står som kontakt för primärkartan) med
+  frågan om hushöjder kan släppas som öppna data. Mallen längst ner går att återanvända.
+- Lantmäteriets Laserdata Skog täcker Malmö med skanning från **2025-03-07**
+  (~0,6 punkter/m² enligt katalogen). Fas 6-argumentet "föråldrad data"
+  gäller alltså inte längre. Punkttätheten och kontokravet gör det.
+- Ythöjdmodellen finns över Malmö från **2026-04-22**, men ser fortfarande ut
+  att vara avgiftsbelagd.
+
+### Varför Google är uteslutet
+
+Priset är inte hindret, det är [EES-villkoren](https://cloud.google.com/terms/maps-platform/eea)
+(gäller Sverige, lästa 2026-12-28):
+
+- Innehåll från Places får inte visas på eller bredvid *någon* karta, bortsett
+  från koordinater och `place_id`.
+- Namn och adresser får inte kopieras och sparas. Koordinater får sparas i
+  högst 30 dagar.
+- Koordinater från Places får inte användas för punkt-i-polygon-analys, vilket
+  är exakt vad skuggberäkningen gör.
+
+Använd därför inte Google Maps som facit vid OSM-taggning heller.
+
 ## Byggnader — geometri och höjd
 
 Höjd är appens största felkälla (~80 % av byggnaderna saknar höjdtagg i
@@ -12,10 +129,11 @@ OSM), så det är här källvalet spelar mest roll.
 | Källa | Höjddata | Licens | Kostnad | Status |
 |---|---|---|---|---|
 | [OpenStreetMap](https://www.openstreetmap.org) via Overpass | `height` 0,4 %, `building:levels` 19,3 % | ODbL | Gratis | **Används idag** |
-| [Overture Maps](https://docs.overturemaps.org/guides/buildings/) | height + levels, ML-härledd där OSM saknar | ODbL/CDLA per tema | Gratis | **NO-GO** (2026-08-08, se `PLAN-datakvalitet.md` fas 4 — slår inte nuvarande modell) |
-| [Lantmäteriet Laserdata NH](https://www.lantmateriet.se/sv/geodata/vara-produkter/produktlista/laserdata-nedladdning-nh/) | Verklig taknock via LiDAR, 0,5–1 pkt/m² | CC0 | Gratis, men **kräver Geotorget-konto** | **NO-GO** (2026-08-11, se `PLAN-datakvalitet.md` fas 6 — gles/föråldrad data, kontokrav, Overture-precedenset) |
-| [Lantmäteriet Byggnad Nedladdning, vektor](https://www.lantmateriet.se/sv/geodata/vara-produkter/produktlista/byggnad-nedladdning-vektor/) | Byggnadsyta + ändamål; höjd oklart | CC0 | Gratis | Outforskad |
-| [Lantmäteriet Ythöjdmodell (DSM)](https://www.lantmateriet.se/sv/geodata/vara-produkter/produktlista/ytmodell-fran-flygbilder/) | Bäst — ytmodell inkl. tak | — | **Avgift** via Geotorget | Uteslutet |
+| [Overture Maps](https://docs.overturemaps.org/guides/buildings/) | height + levels, ML-härledd där OSM saknar | ODbL/CDLA per tema | Gratis | **NO-GO** (2026-08-08, se `PLAN-datakvalitet.md` fas 4 — slår inte nuvarande modell). Kontrollerat igen 2026-12-28: höjderna kommer fortfarande från Microsofts ML |
+| [Lantmäteriet Laserdata NH](https://www.lantmateriet.se/sv/geodata/vara-produkter/produktlista/laserdata-nedladdning-nh/) | Verklig taknock via LiDAR, 0,5–1 pkt/m² | CC0 | Gratis, men **kräver Geotorget-konto** | **NO-GO** (2026-08-11, se `PLAN-datakvalitet.md` fas 6 — gles/föråldrad data, kontokrav, Overture-precedenset). Nyare produkt finns: Laserdata Skog, Malmö skannat 2025-03-07, CC BY 4.0 enligt villkoren från 2026-05-20 |
+| [Lantmäteriet Byggnad Nedladdning, vektor](https://www.lantmateriet.se/sv/geodata/vara-produkter/produktlista/byggnad-nedladdning-vektor/) | Byggnadsyta + ändamål; inget höjdattribut hittat | CC BY 4.0 | Gratis, men kräver konto och juridisk prövning | Bortvald 2026-12-28, Malmös primärkarta är enklare |
+| [Malmö stad, Byggnader-primärkarta](https://opendata-api.malmo.se/dataset/byggnader-primarkarta) | Ingen höjd | CC0 | Gratis, inget konto | Mätt 2026-12-28, inget skäl att byta från OSM |
+| [Lantmäteriet Ythöjdmodell (DSM)](https://www.lantmateriet.se/sv/geodata/vara-produkter/produktlista/ytmodell-fran-flygbilder/) | Bäst — ytmodell inkl. tak, Malmö senast 2026-04-22 | Egna villkor | **Avgift** via Geotorget (inte bekräftat mot prislistan 2026-12-28) | Uteslutet |
 
 Byggnaderna hämtas i praktiken via
 [Overpass API](https://overpass-api.de/) idag, men
@@ -78,7 +196,9 @@ Kända blinda fläckar i vår metod, oavsett datakälla:
    1,2 % av terrasserna har ett OSM-taggat träd inom verkligt
    skuggavstånd (8 m) — inte att detta blinda fält är litet i
    verkligheten, bara att vår enda gratiskälla för trädpositioner (OSM)
-   är för gles för att bygga på. NO-GO att åtgärda med nuvarande data.
+   är för gles för att bygga på. NO-GO att åtgärda med OSM-data.
+   **Omprövat 2026-12-28:** Malmö stads kronlager är tätt nog, se
+   "Alternativ till OSM" överst.
 2. **Terrass = punkt, inte yta.** En stråle från en koordinat; halva
    uteserveringen kan ligga i sol. **Mätt 2026-08-11:** av de 113
    way-taggade terrasserna (12 % av 939) har bara ~12 (1,3 % av alla) en
@@ -114,10 +234,14 @@ för exakt position överlag, förblir OSM-taggning
 
 ## Licenser — vad de betyder för oss
 
-- **CC0** (Lantmäteriet): "no rights reserved". Använd hur som helst, även
+- **CC0** (Malmö stads öppna data, delar av Lantmäteriet): "no rights reserved". Använd hur som helst, även
   kommersiellt, utan attribution, utan att licensen smittar. Mest
   tillåtande som finns.
-- **ODbL** (OSM, delar av Overture): *share-alike för databaser*.
+- **CC BY 4.0** (Lantmäteriets avgiftsfria produkter sedan februari 2025,
+  SMHI): fritt att använda, men källan måste anges.
+- **CDLA-Permissive 2.0 / Apache 2.0** (Overture Places): fritt att använda
+  och slå ihop. Behåll licens- och upphovstexten när datan distribueras.
+- **ODbL** (OSM, Overture Buildings): *share-alike för databaser*.
   Attribution krävs, och härledda **databaser** måste släppas under ODbL.
   Oproblematiskt för en karta i en hobbyapp — vi anger OSM som källa —
   men relevant om vi någon gång distribuerar en sammanslagen databas.

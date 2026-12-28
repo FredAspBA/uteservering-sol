@@ -584,7 +584,9 @@ konkreta skäl.
   inom 8 m** (verkligt skuggavstånd), 3,9 % inom 15 m, 8,9 % inom en
   generös 25 m. OSM-täckningen är för gles för att vara värd att bygga
   på — skulle bara täcka en handfull terrasser och riskera att se mer
-  komplett ut än det faktiskt är.
+  komplett ut än det faktiskt är. **Omprövat 2026-12-28:** gäller OSM, inte
+  Malmö stads eget kronlager (20 % av terrasserna inom 8 m). Se
+  "Alternativ till OSM" i `DATAKALLOR.md`.
 - **⛔ Terrass som yta, inte punkt.** Hämtade rå polygongeometri för alla
   113 way-taggade terrasser (12 % av 939). Av dem har bara **~12 (1,3 %
   av alla terrasser)** en polygon liten nog (≤10 m diagonal) att
