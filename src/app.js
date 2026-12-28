@@ -674,7 +674,7 @@ function renderMapHero() {
   isoHeroFocusEl.textContent = terrace.name;
   isoHeroMetaEl.textContent = `Solhöjd ${result.sunInfo.altitudeDeg.toFixed(1)}° · riktning ${result.sunInfo.bearingDeg.toFixed(0)}°`;
   isoHeroCaptionEl.innerHTML =
-    "Uteserveringar och byggnader uppifrån. Dra för att panorera, scrolla för att zooma — färgen visar sol/skugga just nu.";
+    "Uteserveringar och byggnader uppifrån. Dra för att panorera. Nyp, scrolla eller använd plus och minus för att zooma — färgen visar sol/skugga just nu.";
   mapView.render({ statusColorFor: (status) => STATUS_COLORS[status] ?? STATUS_COLORS.night });
 }
 
