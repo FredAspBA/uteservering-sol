@@ -572,6 +572,11 @@ a {
   border-radius: var(--radius);
 }
 
+/* Without text only the padded background is left, as a small dark dot. */
+#map-locate-status:empty {
+  display: none;
+}
+
 .iso-hero-caption {
   margin: 0.55rem 0 0;
   font-size: 0.82rem;

@@ -132,3 +132,14 @@ Klart arbete, flyttat ordagrant ur `CLAUDE.md`. Gäller inte som instruktioner.
       200–6000 m. Provat i Chrome med touch via webbläsarens egen inmatning
       vid 375 px och med mus och tangentbord vid 1280 px. Inte provat på en
       fysisk telefon.
+- [x] **Kartvyn behåller zoomen och ritar hela ytan — klart 2026-12-28.**
+      Ett valt ställe (punkt på kartan, kort i listan, sökträff eller
+      "nära mig") satte alltid tillbaka zoomen till 1000 m. Nu flyttas bara
+      mittpunkten, och kartan öppnar fortfarande på 1000 m. Dessutom ritades
+      bara en kvadrat mitt på kartan: 57 % av bredden vid 375 px och 22 % vid
+      1280 px, och punkter utanför den gick inte att trycka på. Nu ritas allt
+      som syns. Tom högerkant på breda skärmar betyder att husdatan slutar
+      där. Den tomma statusraden bredvid "Visa mig" göms. Ritningstid med 4x
+      strypt CPU i standardvyn: 25 → 49 ms vid 375 px, 17 → 54 ms vid
+      1280 px. Fullt utzoomad är den oförändrad. Provat i huvudlös Chrome
+      vid 375 px (touch) och 1280 px (mus), inte på en fysisk telefon.

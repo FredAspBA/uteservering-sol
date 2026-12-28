@@ -102,7 +102,9 @@ Deploy = `git add -A && git commit && git push` (Pages bygger om automatiskt).
   (`STATUS_COLORS`, exporterad från `app.js`), med pan/zoom/klick-för-
   att-fokusera och "Visa mig"-positionsprick. Zoom (200–6000 m radie) med
   mushjul, nyp med två fingrar eller plus-/minusknapparna, som ligger i
-  `#map-controls` och därför göms med den i Byggnader-läget.
+  `#map-controls` och därför göms med den i Byggnader-läget. Öppnar på
+  1000 m; `panTo()` flyttar bara mittpunkten och behåller zoomen. Hela den
+  synliga ytan ritas (`queryVisible()`), inte bara kvadraten som radien mäter.
 - `src/shadow.js` — skuggberäkning (raycasting mot byggnader, spatialt
   rutnätsindex). `src/sun.js` — SunCalc-wrapper. `src/dataLoad.js` — laddar
   geojson + förbereder byggnader/terrasser.
@@ -229,7 +231,10 @@ hot-path. Nuvarande läge: kall laddning ~8,6 s, omberäkning (tidsreglage)
   huvudtråden inte fryser.
 - Kartvyn (`src/mapView.js`) fullt utzoomad ritar ~26 000 huskonturer på
   ~80 ms (~300 ms med 4x strypt CPU, mätt i huvudlös Chrome på datorn),
-  därför ritar gester om högst en gång per bildruta (`queueRender()`). Att
+  därför ritar gester om högst en gång per bildruta (`queueRender()`).
+  Standardvyn ritar ~3 500 hus vid 375 px och ~5 700 vid 1280 px, ~50 ms med
+  4x strypt CPU. `queryVisible()` söker bara där det finns data: fullt
+  utzoomad vid 1280 px är ytan ~62 × 14 km, mest tomma rutor i indexet. Att
   samla alla konturer i en enda path var mycket långsammare (~2,3 s) i ett
   prov 2026-12-28.
 - Ingen Web Worker än. En spike 2026-08-15 visade att det går i en vanlig

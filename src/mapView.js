@@ -34,6 +34,18 @@ function makeProjector(originLon, originLat) {
   };
 }
 
+/** Adds the bbox that encloses every item to a grid index, for queryVisible(). */
+function withBounds(index) {
+  const bounds = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const { bbox } of index.list) {
+    bounds[0] = Math.min(bounds[0], bbox[0]);
+    bounds[1] = Math.min(bounds[1], bbox[1]);
+    bounds[2] = Math.max(bounds[2], bbox[2]);
+    bounds[3] = Math.max(bounds[3], bbox[3]);
+  }
+  return { ...index, bounds };
+}
+
 /**
  * @param {HTMLCanvasElement} canvas
  * @param {HTMLElement} controlsEl - empty container this module populates
@@ -62,12 +74,12 @@ export function createMapView(canvas, controlsEl, { onSelectTerrace } = {}) {
       entry,
       bbox: terraceBbox(entry.terrace),
     }));
-    return { list, grid: buildGrid(list) };
+    return withBounds({ list, grid: buildGrid(list) });
   }
 
   function setData({ buildings, entries, focusedTerraceId }) {
     scene = {
-      buildings,
+      buildings: withBounds(buildings),
       entries,
       focusedTerraceId,
       terraceIndex: buildTerraceIndex(entries),
@@ -87,12 +99,15 @@ export function createMapView(canvas, controlsEl, { onSelectTerrace } = {}) {
     scene.focusedTerraceId = terraceId;
   }
 
+  /** Centres the map on a terrace and keeps the zoom the user has chosen.
+   * The ~1 km standard view (spec §2) is the viewport's initial value, so it
+   * only applies until someone zooms. */
   function panTo(terraceId) {
     if (!scene) return;
     const entry = scene.entries.find((e) => e.terrace.id === terraceId);
     if (!entry) return;
     const [lon, lat] = entry.terrace.point.geometry.coordinates;
-    viewport = { lon, lat, radiusMeters: NEIGHBOURHOOD_RADIUS_M };
+    viewport = { ...viewport, lon, lat };
   }
 
   function pxPerMeter(radiusMeters) {
@@ -100,8 +115,23 @@ export function createMapView(canvas, controlsEl, { onSelectTerrace } = {}) {
     return (side - PADDING_PX * 2) / (radiusMeters * 2);
   }
 
-  function viewportBboxDeg() {
-    return pointBboxMeters({ geometry: { coordinates: [viewport.lon, viewport.lat] } }, viewport.radiusMeters);
+  /** Everything the canvas shows. The canvas is wider than it is high, so this
+   * reaches well past radiusMeters sideways. The margin keeps a dot whose
+   * centre is just outside the edge both drawn and clickable. */
+  function visibleBboxDeg() {
+    const scale = pxPerMeter(viewport.radiusMeters);
+    const halfWidth = (canvas.clientWidth / 2 + CLICK_HIT_RADIUS_PX) / scale;
+    const halfHeight = (canvas.clientHeight / 2 + CLICK_HIT_RADIUS_PX) / scale;
+    const { metersToDeg } = makeProjector(viewport.lon, viewport.lat);
+    return [...metersToDeg(-halfWidth, -halfHeight), ...metersToDeg(halfWidth, halfHeight)];
+  }
+
+  /** queryNearby() walks every grid cell in the bbox, and zoomed out most of
+   * the visible ones lie outside the city, so only look where there is data. */
+  function queryVisible(index) {
+    const [minX, minY, maxX, maxY] = visibleBboxDeg();
+    const [dataMinX, dataMinY, dataMaxX, dataMaxY] = index.bounds;
+    return queryNearby(index, [Math.max(minX, dataMinX), Math.max(minY, dataMinY), Math.min(maxX, dataMaxX), Math.min(maxY, dataMaxY)]);
   }
 
   function drawBuildingOutline(ctx, toScreen, feature) {
@@ -184,14 +214,12 @@ export function createMapView(canvas, controlsEl, { onSelectTerrace } = {}) {
       return { x: w / 2 + mx * scale, y: h / 2 - my * scale };
     };
 
-    const bbox = viewportBboxDeg();
-
     ctx.strokeStyle = getComputedStyle(canvas).getPropertyValue("--color-surface-border").trim() || "#3c3c35";
     ctx.lineWidth = 1;
-    const nearbyBuildings = queryNearby(scene.buildings, bbox);
+    const nearbyBuildings = queryVisible(scene.buildings);
     for (const b of nearbyBuildings) drawBuildingOutline(ctx, toScreen, b.feature);
 
-    const nearbyTerraces = queryNearby(scene.terraceIndex, bbox);
+    const nearbyTerraces = queryVisible(scene.terraceIndex);
     for (const item of nearbyTerraces) {
       drawTerracePoint(ctx, toScreen, item.entry, statusColorFor, item.entry.terrace.id === scene.focusedTerraceId);
     }
@@ -403,8 +431,7 @@ export function createMapView(canvas, controlsEl, { onSelectTerrace } = {}) {
       const [mx, my] = projector.toMeters(lon, lat);
       return { x: w / 2 + mx * scale, y: h / 2 - my * scale };
     };
-    const bbox = viewportBboxDeg();
-    const nearby = queryNearby(scene.terraceIndex, bbox);
+    const nearby = queryVisible(scene.terraceIndex);
     let closest = null;
     let closestDistPx = CLICK_HIT_RADIUS_PX;
     for (const item of nearby) {
