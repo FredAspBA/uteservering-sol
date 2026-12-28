@@ -53,6 +53,8 @@ npm run fetch-data                  # Overpass, reserv, 20–40 min
 npm run fetch-serving-permits       # Malmö stads register
 npm run fetch-serving-permit-details
 npm run geocode-unverified-venues
+npm run fetch-city-trees            # träd på allmän mark
+npm run fetch-tree-canopy           # laserskannade kronor, 276 MB, ~30 s
 npm run build-tagging-list
 npm run build-app-data
 ```
@@ -67,7 +69,8 @@ på himlen i varje riktning. Webbläsaren jämför solens höjd med profilen.
 - Var gästerna sitter är oftast uppskattat: 3 m framför fasaden mot gatan,
   om ingen uteservering är inritad i OSM. Det egna huset kan skugga.
 - ~80 % av hushöjderna är uppskattade.
-- Träd ger en varning ("mycket lövskugga") men ändrar inte soltiderna.
+- Träd ger en varning, med ungefärliga klockslag där de håller ("trolig
+  lövskugga till 18:45"), men ändrar inte soltiderna.
 - Markiser, parasoller och markhöjd räknas inte.
 - Inte testat på riktig telefon eller i Safari/Firefox.
 

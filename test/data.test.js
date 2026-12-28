@@ -5,6 +5,7 @@ import { readFileSync, statSync } from "node:fs";
 import { decodeVenues } from "../src/venues.js";
 import { decodeCity } from "../src/city.js";
 import { AZ_FROM, AZ_TO, BINS } from "../src/horizon.js";
+import { LEAF_BINS } from "../src/leaf.js";
 import { inArea } from "../scripts/lib/area.js";
 import { nearestOnSegment, pointInRings, toMeters } from "../src/geo.js";
 
@@ -44,6 +45,13 @@ test("andelen lövskugga är rimlig", () => {
   none(shaded.filter((v) => !(v.treeShade >= 20 && v.treeShade <= 100)).map((v) => `${v.name}: ${v.treeShade}`));
   // Alla eller inga vore ett fel i trädfilen eller i räkningen.
   assert.ok(shaded.length > venues.length * 0.1 && shaded.length < venues.length * 0.5, `${shaded.length} ställen`);
+});
+
+test("tiderna för lövskugga är hela och bara satta där läget är känt", () => {
+  const timed = venues.filter((v) => v.leaf);
+  assert.ok(timed.length > venues.length * 0.2, `${timed.length} ställen`);
+  none(timed.filter((v) => v.source === "osaker" || v.leaf.length !== 2 * LEAF_BINS).map((v) => v.name));
+  none(timed.filter((v) => v.leaf.some((deg, i) => deg > 58 || (i % 2 && deg < v.leaf[i - 1]))).map((v) => v.name));
 });
 
 test("varje horisont har 280 byte", () => {

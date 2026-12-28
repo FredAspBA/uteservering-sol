@@ -11,6 +11,7 @@
     "fetch-serving-permits": "node scripts/fetch-serving-permits.js",
     "fetch-serving-permit-details": "node scripts/fetch-serving-permit-details.js",
     "fetch-city-trees": "node scripts/fetch-city-trees.js",
+    "fetch-tree-canopy": "node scripts/fetch-tree-canopy.js",
     "geocode-unverified-venues": "node scripts/geocode-unverified-venues.js",
     "build-tagging-list": "node scripts/build-tagging-list.js",
     "start": "node scripts/static-server.js",

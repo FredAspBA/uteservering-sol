@@ -7,7 +7,7 @@ import { loadCity } from "./city.js";
 import { addDays, formatDay, hhmm, malmoDate, malmoTime, weekday } from "./clock.js";
 import { fetchTagging } from "./cloud.js";
 import { cloudBand, curvePath, sliderRange } from "./curve.js";
-import { hasLeaves, momentIn, sunIntervals } from "./day.js";
+import { hasLeaves, leafIntervals, momentIn, sunIntervals } from "./day.js";
 import { h, setText } from "./dom.js";
 import { isFavorite, toggleFavorite } from "./favorites.js";
 import { distance, pointInRings, toMeters } from "./geo.js";
@@ -72,12 +72,14 @@ function setTime(day, minutes, { live = false } = {}) {
     for (const e of entries) {
       e.intervals = sunIntervals(e.venue.horizon, day);
       e.leafShade = hasLeaves(day) ? (e.venue.treeShade ?? 0) : 0;
+      e.leaves = leafIntervals(e.venue.leaf, e.intervals, day);
     }
   }
   state.sun = sunAt(shownDate());
   const wd = weekday(day);
   for (const e of entries) {
     e.moment = momentIn(e.intervals, state.sun, state.minutes);
+    e.leafUntil = e.leaves.find(([a, b]) => state.minutes >= a && state.minutes < b)?.[1] ?? null;
     e.open = openAt(e.venue.hours, wd, state.minutes);
   }
   renderTime();
@@ -606,6 +608,8 @@ async function init() {
     distance: null,
     favorite: isFavorite(venue.id),
     leafShade: 0,
+    leaves: [],
+    leafUntil: null,
     search: searchKey([venue.name, venue.address, venue.street, VENUE_LABELS[venue.type]].filter(Boolean).join(" ")),
     expanded: false,
     card: null,

@@ -10,6 +10,7 @@ colors:
   ink-muted: "#a8a79c"
   sun: "#d4af37"
   sun-strong: "#e8c766"
+  sun-leafy: "#857136"
   shade: "#85acc9"
   night: "#8f8f88"
   anomaly: "#e2703f"
@@ -65,6 +66,7 @@ med reservvärden där).
 
 - **Guld** (`--color-sun` `#d4af37`): solen, "Nu"-knappen, fokusram, markerat
   kort, ordmärket. `--color-sun-strong` `#e8c766` används i canvasvyerna.
+  `--color-sun-leafy` `#857136` i dagsremsan: sol som löv troligen skymmer.
 - **Koordinatsvart** (`--color-bg` `#141412`) med 40 px guldrutnät (5 %).
 - **Ytor:** `--color-surface` `#1d1d1a`, `--color-surface-raised` `#242420`
   (hover, meddelanden), linjer `--color-surface-border` `#3c3c35`.
@@ -128,7 +130,8 @@ kort 2px guld.
   mobil, radbryts på bred skärm.
 - **Kort:** statusikon, namn och fakta, till höger "Sol till 18:40" /
   "Sol från 16:20" och tid kvar. Under dem en **dagsremsa** (5 px): guld där
-  det är sol, vitt streck vid vald tid. Ingen färgad vänsterkant.
+  det är sol, dämpat guld där löv troligen skymmer den, vitt streck vid vald
+  tid. Ingen färgad vänsterkant.
 - **Detaljdel:** varför sol/skugga, dagens soltider, moln, öppettider,
   alkohol, hur säkert läget är, knappar, "Stämmer det?".
 - **Karta** (`mapView.js`): gatunamn, vatten, parker, verkliga skuggor,

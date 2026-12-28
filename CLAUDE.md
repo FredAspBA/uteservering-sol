@@ -80,7 +80,7 @@ Sol-appen (`index.html`, `style.css`, `fonts.css`, `fonts/`), se `DESIGN.md`:
 | `app.js` | Tillstånd (tid, filter, valt ställe), kopplar ihop delarna, `?s= ?d= ?t=`-länkar, röster. Börja med `init()`, `setTime()`, `renderList()`, `detail()` |
 | `card.js`, `ranking.js` | Kort och detaljdel; filter och sortering (rena funktioner) |
 | `mapView.js`, `isoHero.js`, `shadowShapes.js` | Karta, isometrisk skuggvy och det de delar (canvas) |
-| `horizon.js`, `day.js`, `sun.js`, `curve.js` | Horisontprofil, dagens soltider, solens läge, dagskurvan |
+| `horizon.js`, `leaf.js`, `day.js`, `sun.js`, `curve.js` | Horisontprofil, lövprofil, dagens sol- och lövtider, solens läge, dagskurvan |
 | `geo.js`, `heights.js` | Plan geometri och byggnadshöjder, delas med `scripts/` |
 | `venues.js`, `city.js` | Laddar `data/app/venues.json` och `city.json` |
 | `clock.js`, `hours.js`, `labels.js` | Alltid Malmötid; öppettider; typnamn |
@@ -100,7 +100,8 @@ Sol-appen (`index.html`, `style.css`, `fonts.css`, `fonts/`), se `DESIGN.md`:
   `validate-seat-position.js` — validering.
 - `scripts/lib/` — `seat-position.js` (var gästerna sitter),
   `venue-horizon.js`, `register-match.js` (dubbletter mot registret),
-  `tree-shade.js` (andel av solen bakom träd), `city-trees.js`,
+  `tree-shade.js` (andel av solen bakom träd, och när), `city-trees.js`,
+  `tree-canopy.js` (laserytor → runda kronor),
   `area.js` (området som hämtas), `named-places.js` (avstånd till en adress),
   `city.js`, `basemap.js`, `sea.js`, `opening-hours.js`,
   `slim-building.js`, `terrace-categories.js`, `write-geojson-lines.js`.
@@ -108,6 +109,8 @@ Sol-appen (`index.html`, `style.css`, `fonts.css`, `fonts/`), se `DESIGN.md`:
   `geocode-unverified-venues.js` — Malmö stads register (fas 5), skriver
   `serving-permits*.json` och `unverified-venues.geojson`.
 - `scripts/fetch-city-trees.js` — stadens träd, skriver `city-trees.json`.
+  `fetch-tree-canopy.js` — laserskannade kronor (även privat mark) nära
+  sittplatserna, skriver `canopy-trees.json`. Körs efter den förra.
 - `scripts/build-tagging-list.js` — bygger `data/tagging-list.json`.
 - `scripts/overture-height-experiment.py` — engångsförsök, NO-GO (fas 4).
 - `database.rules.json` — Firebase-regler (publiceras manuellt, se nedan).
@@ -116,7 +119,7 @@ Sol-appen (`index.html`, `style.css`, `fonts.css`, `fonts/`), se `DESIGN.md`:
 
 `refresh-data.yml` körs månadsvis (och via `workflow_dispatch`):
 Geofabrik+osmium → ±20 %-grinden → register (fas 5 A och B,
-`continue-on-error`) → stadens träd (samma) → `build-tagging-list` → `build-app-data` → `npm test`
+`continue-on-error`) → stadens träd och trädkronor (samma) → `build-tagging-list` → `build-app-data` → `npm test`
 → commit om något ändrats.
 
 Skydd: om stadens server är nere, eller registret krympt mer än 20 %, används
@@ -144,8 +147,10 @@ gatan, adressgatan först), `osaker`. Det egna huset räknas som alla andra.
 Senaste körningen: 1116 ställen — yta 18, ute 38, fasad 863, osäker 197.
 
 `treeShade` är hur stor del av sommarsolen (kl 10–21) som går genom en
-trädkrona, 20–100 %. Den ändrar inte soltiderna. Från 50 % står det "mycket
-lövskugga" på kortet och stället sorteras lägre, bara maj–oktober.
+trädkrona, 20–100 %. Från 50 % står det "mycket lövskugga" på kortet och
+stället sorteras lägre. `leaf` är när solen troligen är bakom löv ("trolig
+lövskugga till 18:45"), och finns bara där minst 80 % av tänkbara sittplatser
+och trädhöjder är överens. Båda gäller maj–oktober och ändrar inte soltiderna.
 
 Kartans skuggor räknar med husets höjd minus 1 m (gästen sitter), samma som
 `horizon.js`. Ändras det ena måste det andra ändras, annars säger kartan och
@@ -214,7 +219,8 @@ en vän. Kryssläget synkas live via Firebase `/tagging`.
 - Sittplatsen är oftast gissad. Mot 13 inritade ytor är nya metoden inte
   bevisat bättre än den gamla (78,5 % mot 78,0 %), se fas 7.
 - Träd ger bara en varning, inte ändrade soltider: höjden är uppskattad ur
-  kronans bredd och sittplatsen gissad. Träd på privat mark saknas oftast.
+  kronans bredd och sittplatsen gissad. Ungefär 60 % av den beräknade
+  lövskuggan får inget klockslag. Inte kontrollerat på plats.
 - Markiser, parasoller och markhöjd räknas inte.
 - ~80 % av hushöjderna är uppskattade: median för byggnadstypen, annars
   grannskapets median, sist 15 m (`src/heights.js`). Overture och LiDAR är

@@ -1,25 +1,23 @@
 // En dag på en uteservering: när solen kommer, försvinner och kommer tillbaka.
 
 import { statusAt } from "./horizon.js";
+import { leafAt } from "./leaf.js";
 import { PATH_STEP, sunPath } from "./sun.js";
 
 // Kortare glimtar än så är brus i modellen, inte något att planera efter.
-const MIN_INTERVAL = 10;
+const SUN = { gap: 10, min: 10 };
+// Lövtiderna är ungefärliga. Ett kort glapp mellan två kronor är inget löfte.
+const LEAF = { gap: 30, min: 30 };
 
-/**
- * Soltiderna ett dygn, som [från, till] i minuter från midnatt.
- * Avbrott kortare än tio minuter (en skorsten, ett smalt hus) räknas inte.
- * @param {Uint8Array} horizon
- * @returns {number[][]}
- */
-export function sunIntervals(horizon, day) {
+/** Tiderna då `test(sol, minut)` är sant, utom avbrott kortare än `gap` och tider kortare än `min`. */
+function intervalsWhere(day, test, { gap, min }) {
   const path = sunPath(day);
   const raw = [];
   let from = null;
   for (let i = 0; i < path.length; i++) {
-    const sun = statusAt(horizon, path[i]) === "sun";
-    if (sun && from === null) from = i * PATH_STEP;
-    if (!sun && from !== null) {
+    const hit = test(path[i], i * PATH_STEP);
+    if (hit && from === null) from = i * PATH_STEP;
+    if (!hit && from !== null) {
       raw.push([from, i * PATH_STEP]);
       from = null;
     }
@@ -28,10 +26,28 @@ export function sunIntervals(horizon, day) {
   const out = [];
   for (const iv of raw) {
     const prev = out.at(-1);
-    if (prev && iv[0] - prev[1] < MIN_INTERVAL) prev[1] = iv[1];
+    if (prev && iv[0] - prev[1] < gap) prev[1] = iv[1];
     else out.push(iv);
   }
-  return out.filter(([a, b]) => b - a >= MIN_INTERVAL);
+  return out.filter(([a, b]) => b - a >= min);
+}
+
+/**
+ * Soltiderna ett dygn, som [från, till] i minuter från midnatt.
+ * Avbrott kortare än tio minuter (en skorsten, ett smalt hus) räknas inte.
+ * @param {Uint8Array} horizon
+ * @returns {number[][]}
+ */
+export const sunIntervals = (horizon, day) => intervalsWhere(day, (sun) => statusAt(horizon, sun) === "sun", SUN);
+
+/**
+ * När under soltiderna löv troligen skymmer solen. Tomt när träden är kala.
+ * @param {Uint8Array|null} leaf - se src/leaf.js
+ * @param {number[][]} intervals - soltiderna samma dag
+ */
+export function leafIntervals(leaf, intervals, day) {
+  if (!leaf || !hasLeaves(day)) return [];
+  return intervals.flatMap(([a, b]) => intervalsWhere(day, (sun, m) => m >= a && m < b && leafAt(leaf, sun), LEAF));
 }
 
 /**
