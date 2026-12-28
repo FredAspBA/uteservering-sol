@@ -32,9 +32,9 @@ Prioriterat överst. Bocka av / ta bort rader när de är gjorda.
       (`leisure=outdoor_seating`), för resten räknas varje tänkbar sida.
 - [ ] **108 ställen finns bara i Malmö stads register** och har ungefärlig
       position (inte blockerande).
-- [ ] **Prova den nya kartan på en riktig telefon** (iPhone/Safari och gärna
-      Android), och i Firefox. Fredrik provade nypzoomen i den förra kartan
-      2026-12-28. Den nya är bara provad med simulerad touch i Chrome.
+- [ ] **Prova den nya designen på en riktig telefon** (iPhone/Safari och gärna
+      Android), och i Firefox: nypzoom, tangentbordet i sökningen, datumväljaren
+      och bakåtknappen. Bara provad med simulerad touch i Chrome.
 - [ ] **Löpande:** kontrollera att "Dölj i appen" / "Uteservering: Nej"
       döljer rätt ställen, och håll `data/geocode-cache.json` med.
 
@@ -75,14 +75,15 @@ Sol-appen (`index.html`, `style.css`, `fonts.css`, `fonts/`), se `DESIGN.md`:
 
 | Modul i `src/` | Innehåll |
 |---|---|
-| `app.js` | Tillstånd (tid, filter, valt ställe), kopplar ihop delarna, `?s= ?d= ?t=`-länkar, röster. Börja med `init()`, `setTime()`, `renderList()`, `detail()` |
-| `card.js`, `ranking.js` | Kort och detaljdel; filter och sortering (rena funktioner) |
-| `mapView.js`, `isoHero.js`, `shadowShapes.js` | Karta, isometrisk skuggvy och det de delar (canvas) |
-| `horizon.js`, `leaf.js`, `day.js`, `sun.js`, `curve.js` | Horisontprofil, lövprofil, dagens sol- och lövtider, solens läge, dagskurvan |
+| `app.js` | Tillstånd (tid, filter, vy, valt ställe), kopplar ihop delarna, `?s= ?d= ?t=`-länkar, röster. Börja med `init()`, `setTime()`, `render()`, `show()` |
+| `rows.js`, `place.js`, `sides.js` | Raderna i listorna; panelen för ett ställe och beskedet (`verdict()`); orden för "sol på en sida" |
+| `ranking.js` | Filter, sortering, grupperna och de tre förslagen (rena funktioner) |
+| `mapView.js`, `shadowShapes.js` | Kartan (canvas); skuggornas form och färgerna ur `style.css` |
+| `horizon.js`, `leaf.js`, `day.js`, `sun.js`, `timeline.js` | Horisontprofil, lövprofil, dagens sol- och lövtider, solens läge, reglaget och dagsremsan |
 | `geo.js`, `heights.js` | Plan geometri och byggnadshöjder, delas med `scripts/` |
 | `venues.js`, `city.js` | Laddar `data/app/venues.json` och `city.json` |
 | `clock.js`, `hours.js`, `labels.js` | Alltid Malmötid; öppettider; typnamn |
-| `dom.js`, `icons.js`, `pwa.js` | `h()`, egna SVG-ikoner, registrering av `sw.js` |
+| `dom.js`, `icons.js`, `pwa.js` | `h()` och `arrange()`, egna SVG-ikoner, registrering av `sw.js` |
 | `cloud.js`, `votes.js`, `favorites.js`, `weather.js` | Firebase via REST, röster, favoriter, SMHI-moln |
 | `vendor/suncalc.js` | SunCalc (ingen CDN) |
 
@@ -156,7 +157,7 @@ serveringstillstånd hittat", aldrig "nej": 6 av 29 ställen utan träff hade
 alkohol enligt Fredriks taggning. `indoorPermit` = tillståndet gäller inte ute.
 
 `treeShade` är hur stor del av sommarsolen (kl 10–21) som går genom en
-trädkrona, 20–100 %. Från 50 % står det "mycket lövskugga" på kortet och
+trädkrona, 20–100 %. Från 50 % står det "mycket lövskugga" på raden och
 stället sorteras lägre. `leaf` är när solen troligen är bakom löv ("trolig
 lövskugga till 18:45"), och finns bara där minst 80 % av tänkbara sittplatser
 och trädhöjder är överens. Båda gäller maj–oktober och ändrar inte soltiderna.
@@ -166,14 +167,27 @@ Kartans skuggor räknar med husets höjd minus 1 m (gästen sitter), samma som
 listan olika.
 
 Kartan öppnar på 1000 m, zoomar mellan 25 och 6000 m och behåller zoomen när ett ställe väljs: bara
-mittpunkten flyttas (beslut 2026-12-28).
+mittpunkten flyttas, och bara om stället annars skymts (beslut 2026-12-28).
+"Nära mig" zoomar däremot så att du och förslagen syns.
+
+## Gränssnittet
+
+Kartan först, vald av Fredrik 2026-12-28 för att slippa den långa utfällda
+listan (se `DESIGN.md`). Tre vyer: start, lista, ställe. Varje steg från kartan
+är ett steg i `history`, så att telefonens bakåtknapp stänger panelen.
+Förslagen utgår från användaren när hen syns på kartan, annars från det som
+syns. Listan ligger kvar som den var medan man tittar på ett ställe.
+Isometriska skuggvyn (`isoHero.js`), dagskurvan och sorteringsmenyn togs bort
+då. De finns i historiken till och med 709fd68.
 
 ## Prestanda
 
 Sol/skugga räknas vid databygget, inte i webbläsaren. Appen slår bara upp i
-horisontprofilen: ett steg på tidsreglaget cirka 2 ms, byte av dag cirka 20 ms
-med kort och karta (utvecklingscontainern). Lägg inte tung geometri i webbläsaren. Bara synliga
-kort har DOM (24 åt gången); `card.update()` ska vara billig.
+horisontprofilen, och ett steg på tidsreglaget kostar ett par ms. Lägg inte
+tung geometri i webbläsaren. Vid varje steg körs bara `renderDock()`,
+`paintMap()` och eventuellt `renderPlace()`; urval och sortering görs i
+`render()`, högst var 100:e ms. Kartan målar bara det som sticker upp ovanför
+panelen, och inget alls i mobilens listvy.
 
 ## Firebase (delad data)
 

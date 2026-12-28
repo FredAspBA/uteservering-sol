@@ -4,6 +4,9 @@
 // husen. När man panorerar flyttas bara de färdiga bilderna. När man drar i
 // tiden räknas skuggorna om direkt för det som syns, och först när reglaget
 // vilar målas skugglagret om, så att nästa panorering åter är gratis.
+//
+// Panelen och tidsdockan ligger ovanpå kartan. setInsets() talar om hur mycket
+// de täcker, och allt som ska "mitt på kartan" hamnar mitt i det som syns.
 
 import { buildGrid } from "./geo.js";
 import { createSurface, prefersReducedMotion, readTheme, shadowOffset, shadowSlope, solidRings, traceRings, traceShadow } from "./shadowShapes.js";
@@ -21,14 +24,18 @@ const OVERVIEW = 0.12;
 
 const LAYER_MARGIN = 1.4; // lagrens storlek mot skärmens
 const PAINT_BUDGET_MS = 4; // så länge får underlaget målas per bildruta
+const FIRST_PAINT_BUDGET_MS = 100; // innan det finns något underlag att visa
 const SUN_REST_MS = 160;
 const MOVE_MS = 380;
 const DOUBLE_TAP_MS = 280;
 const TAP_SLOP_PX = 8;
+const SETTLED_MS = 120;
+const AIM_MS = 1200;
+const PIN_R = 16;
 
 const TALL_M = 25;
 const LOW_REACH_M = 500;
-const SHADOW_ALPHA = 0.72;
+const SHADOW_ALPHA = 0.9;
 
 // Så många hus per fyllning. En enda jättelik form för hela stan tar tio
 // gånger så lång tid att rita som samma hus i små omgångar.
@@ -42,26 +49,45 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
  * @param {{
  *   onSelect?: (id: string | null) => void,
  *   onZoom?: (limits: { canZoomIn: boolean, canZoomOut: boolean }) => void,
- * }} callbacks
+ *   onMove?: (byUser: boolean) => void,
+ * }} callbacks onMove kommer när kartan har stannat på ett nytt ställe
  */
-export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} } = {}) {
+export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {}, onMove = () => {} } = {}) {
   const theme = readTheme();
   const surface = createSurface(canvas, draw);
-  const requestRender = surface.request;
+  let hidden = false; // panelen täcker hela kartan
+  const requestRender = () => hidden || surface.request();
 
   let city = null;
   let venues = [];
   let sun = null;
   let focusId = null;
+  let sides = []; // {x, y, status} för varje sida av huset där serveringen kan ligga
+  let blocker = null; // {from, x, y}: från sidan i skugga till huset som skymmer
+  let pins = []; // id på dem som har nummer, etta först
   let user = null;
 
   // Kartans läge: mittpunkt i meter och skala i bildpunkter per meter.
   const view = { x: START.x, y: START.y, s: 0 };
   let motion = null; // pågående mjuk förflyttning
   let glide = null; // efterrullning när man släpper ett svep
-  let whenSized = null; // flytt som begärdes medan kartan var dold
+  let whenSized = null; // flytt som begärdes innan kartan hade en storlek
+  let insets = { top: 0, right: 0, bottom: 0, left: 0 }; // det som täcks, i px
+  let covered = 0; // så mycket nerifrån syns inte alls, i px
+  // Vart kartan är på väg, som funktion: panelen växer ofta klart strax efter att
+  // kartan har börjat röra sig, och då räknas målet om. null när någon tar i kartan.
+  let aim = { target: startView, until: Infinity };
 
   // ---------- Läge ----------
+
+  /** Mitten av det som syns, räknat från mitten av hela kartan. */
+  const offset = () => [(insets.left - insets.right) / 2, (insets.top - insets.bottom) / 2];
+
+  /** Kartans mittpunkt när `p` ska ligga mitt i det som syns. */
+  function centred(p, s) {
+    const [ox, oy] = offset();
+    return { x: p.x - ox / s, y: p.y + oy / s };
+  }
 
   const scaleFor = (radius) => Math.min(surface.w, surface.h) / 2 / radius;
 
@@ -94,16 +120,40 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
     requestRender();
   }
 
+  function startView() {
+    const s = scaleFor(START.radius);
+    return { ...centred(START, s), s };
+  }
+
   /** Kör nu, eller så fort kartan syns och har en storlek. */
   function sized(fn) {
     if (view.s && surface.w) fn();
     else whenSized = fn;
   }
 
-  /** Flyttar bara mittpunkten. Zoomen är den som användaren har valt. */
-  const showPoint = (p) => sized(() => moveTo(p.x, p.y, motion?.to.s ?? view.s));
+  /** @param {() => {x: number, y: number, s: number}} target */
+  function aimAt(target) {
+    aim = { target, until: performance.now() + AIM_MS };
+    const { x, y, s } = target();
+    moveTo(x, y, s);
+  }
+
+  /** Syns punkten, med så här många px till godo mot kanterna? */
+  function isVisible(p, { side = 0, top = 0, bottom = 0 } = {}) {
+    const x = screenX(p.x);
+    const y = screenY(p.y);
+    return x >= insets.left + side && x <= surface.w - insets.right - side && y >= insets.top + top && y <= surface.h - insets.bottom - bottom;
+  }
+
+  /** Flyttar bara mittpunkten, och bara om det behövs. Zoomen är den som användaren har valt. */
+  const showPoint = (p) =>
+    sized(() => {
+      const s = motion?.to.s ?? view.s;
+      if (motion || !isVisible(p, { side: 40, top: 40, bottom: 64 })) aimAt(() => ({ ...centred(p, s), s }));
+    });
 
   function stopMotion() {
+    aim = null;
     motion = null;
     glide = null;
   }
@@ -138,21 +188,32 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
   let sunMovedAt = -Infinity;
   let restTimer = 0;
 
+  /**
+   * Bara det som sticker upp ovanför panelen behöver målas. Höjden rundas uppåt,
+   * så att en panel som växer en rad inte kostar ett nytt underlag.
+   */
+  function frame() {
+    const h = Math.min(surface.h, Math.ceil((surface.h - covered) / 64) * 64);
+    return { x: view.x, y: view.y + (surface.h - h) / 2 / view.s, s: view.s, w: surface.w, h };
+  }
+
   function layerFits(l) {
     if (!l || Math.abs(l.s / view.s - 1) > 1e-6) return false;
     // Nytt lager börjar målas innan kanten av det gamla kommer in i bild.
     const usable = 0.6 / 2 / l.s;
-    return Math.abs(view.x - l.x) <= (l.w - surface.w) * usable && Math.abs(view.y - l.y) <= (l.h - surface.h) * usable;
+    const f = frame();
+    return Math.abs(f.x - l.x) <= (l.w - f.w) * usable && Math.abs(f.y - l.y) <= (l.h - f.h) * usable;
   }
 
   function newLayer(dpr) {
-    const w = Math.round(surface.w * LAYER_MARGIN);
-    const h = Math.round(surface.h * LAYER_MARGIN);
+    const f = frame();
+    const w = Math.round(f.w * LAYER_MARGIN);
+    const h = Math.round(f.h * LAYER_MARGIN);
     const old = job?.fresh ?? spare;
     spare = null;
     const make = () => newCanvas(w * dpr, h * dpr);
     const canvases = old?.w === w && old.h === h && old.dpr === dpr ? old : { ground: make(), shade: make(), top: make() };
-    return { x: view.x, y: view.y, s: view.s, w, h, dpr, ground: canvases.ground, shade: canvases.shade, top: canvases.top, shadeSun: null, textBoxes: [], areaNames: [] };
+    return { x: f.x, y: f.y, s: f.s, w, h, dpr, ground: canvases.ground, shade: canvases.shade, top: canvases.top, shadeSun: null, textBoxes: [], areaNames: [] };
   }
 
   /**
@@ -171,7 +232,7 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
       job = { steps: paintShade(layer, city, sun, theme) };
     }
     if (!job) return;
-    const until = layer ? performance.now() + PAINT_BUDGET_MS : Infinity;
+    const until = performance.now() + (layer ? PAINT_BUDGET_MS : FIRST_PAINT_BUDGET_MS);
     while (!job.steps.next().done) {
       if (performance.now() > until) {
         requestRender();
@@ -201,7 +262,10 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
   // ---------- En bildruta ----------
 
   function draw(ctx, w, h, dpr, now) {
-    if (!view.s) setView(view.x, view.y, scaleFor(START.radius));
+    if (!view.s) {
+      const { x, y, s } = startView();
+      setView(x, y, s);
+    }
     if (whenSized) {
       whenSized();
       whenSized = null;
@@ -217,43 +281,55 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
     const overview = view.s < OVERVIEW;
     ctx.fillStyle = city && !overview ? theme.land : theme.bg;
     ctx.fillRect(0, 0, w, h);
-    if (!layer || overview) drawPaperGrid(ctx, w, h);
     if (layer) {
       blit(ctx, layer.ground, dpr);
+      drawLowSun(ctx, w, h);
       drawShadows(ctx, w, h, dpr);
       blit(ctx, layer.top, dpr);
     }
-    if (user) drawUser(ctx);
     drawVenues(ctx, w, h, dpr);
     drawScaleBar(ctx, h);
     if (motion || glide) requestRender();
+    else reportMove();
+  }
+
+  let reported = "";
+  let moveTimer = 0;
+  let movedByUser = false;
+  function reportMove() {
+    const at = `${view.x},${view.y},${view.s}`;
+    if (gesture || at === reported) return;
+    reported = at;
+    clearTimeout(moveTimer);
+    moveTimer = setTimeout(() => {
+      const byUser = movedByUser;
+      movedByUser = false;
+      onMove(byUser);
+    }, SETTLED_MS);
   }
 
   const screenX = (x) => surface.w / 2 + (x - view.x) * view.s;
   const screenY = (y) => surface.h / 2 - (y - view.y) * view.s;
 
-  /** Koordinatpapperet: syns innan stadsdatan har kommit, och runt stan på håll. */
-  function drawPaperGrid(ctx, w, h) {
-    const step = gridStep(view.s);
-    ctx.beginPath();
-    for (let x = Math.ceil((view.x - w / 2 / view.s) / step) * step; screenX(x) < w; x += step) {
-      ctx.moveTo(Math.round(screenX(x)) + 0.5, 0);
-      ctx.lineTo(Math.round(screenX(x)) + 0.5, h);
-    }
-    for (let y = Math.ceil((view.y - h / 2 / view.s) / step) * step; screenY(y) > 0; y += step) {
-      ctx.moveTo(0, Math.round(screenY(y)) + 0.5);
-      ctx.lineTo(w, Math.round(screenY(y)) + 0.5);
-    }
-    ctx.strokeStyle = theme.surface;
-    ctx.lineWidth = 1;
-    ctx.stroke();
+  /** Låg sol färgar marken varmare. */
+  function drawLowSun(ctx, w, h) {
+    if (!sun) return;
+    const strength = clamp((20 - sun.altitudeDeg) / 20, 0, 1);
+    if (!strength) return;
+    ctx.globalCompositeOperation = "multiply";
+    ctx.globalAlpha = strength * 0.85;
+    ctx.fillStyle = sun.bearingDeg < 180 ? theme.dawn : theme.dusk;
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
   }
 
-  const live = { canvas: null, sun: null, x: 0, y: 0, s: 0, at: 0, cost: 0 }; // skuggorna medan tiden ändras
+  const live = { canvas: null, sun: null, x: 0, y: 0, s: 0, h: 0, at: 0, cost: 0 }; // skuggorna medan tiden ändras
 
-  function drawLive(w, h, dpr, slope) {
+  function drawLive(dpr, slope) {
     const now = performance.now();
-    const still = live.x === view.x && live.y === view.y && live.s === view.s && live.canvas?.width;
+    const { x, y, s, w, h } = frame();
+    const still = live.x === x && live.y === y && live.s === s && live.h === h && live.canvas?.width;
     if (still && live.sun === sun) return;
     // På en långsam telefon får skuggorna hoppa över bildrutor, så att
     // reglaget och prickarna ändå följer fingret.
@@ -268,14 +344,14 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
     const ph = Math.round(h * scale);
     if (live.canvas.width !== pw) live.canvas.width = pw;
     if (live.canvas.height !== ph) live.canvas.height = ph;
-    const frame = { x: view.x, y: view.y, s: view.s, w, h, dpr: scale };
-    const ctx = beginLayer(live.canvas, frame);
+    const area = { x, y, s, w, h, dpr: scale };
+    const ctx = beginLayer(live.canvas, area);
     ctx.fillStyle = theme.shadow;
-    const list = shadowsIn(frame, city, slope);
+    const list = shadowsIn(area, city, slope);
     for (let i = 0; i < list.length; i += PATH_BATCH) fillShadows(ctx, list.slice(i, i + PATH_BATCH));
     flush(live.canvas);
     const at = performance.now();
-    Object.assign(live, { sun, x: view.x, y: view.y, s: view.s, at, cost: at - now });
+    Object.assign(live, { sun, x, y, s, h, at, cost: at - now });
   }
 
   function drawShadows(ctx, w, h, dpr) {
@@ -297,8 +373,8 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
     if (layer.shadeSun === sun) {
       blit(ctx, layer.shade, dpr);
     } else {
-      drawLive(w, h, dpr, slope);
-      ctx.drawImage(live.canvas, 0, 0, w, h);
+      drawLive(dpr, slope);
+      ctx.drawImage(live.canvas, 0, 0, w, live.h);
     }
     ctx.globalAlpha = 1;
   }
@@ -314,11 +390,14 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
       ctx.fill();
       ctx.globalAlpha = 1;
     }
-    circle(ctx, x, y, 6.5);
+    circle(ctx, x, y, 11);
     ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = theme.ink;
-    ctx.stroke();
+    circle(ctx, x, y, 9);
+    ctx.fillStyle = theme.surface;
+    ctx.fill();
+    circle(ctx, x, y, 5);
+    ctx.fillStyle = theme.position;
+    ctx.fill();
   }
 
   // ---------- Ställena ----------
@@ -335,27 +414,17 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
       img = newCanvas(half * 2 * dpr, half * 2 * dpr);
       const c = img.getContext("2d");
       c.scale(dpr, dpr);
-      let paint = theme[item.status] ?? theme.night;
-      // Sol på någon sida: halva pricken guld, halva i skuggans färg.
-      if (item.status === "part") {
-        paint = c.createLinearGradient(half - r, 0, half + r, 0);
-        paint.addColorStop(0.5, theme.sun);
-        paint.addColorStop(0.5, theme.shade);
-      }
+      const color = item.status === "part" ? halves(c, half, r) : (theme[item.status] ?? theme.night);
       // Mörk kant, så att prickar som överlappar går att räkna.
       circle(c, half, half, r + 1.3);
-      c.fillStyle = theme.bg;
+      c.fillStyle = theme.ink;
+      c.fill();
+      circle(c, half, half, r);
+      c.fillStyle = color;
       c.fill();
       if (item.uncertain) {
-        const line = r > 4 ? 1.8 : 1.3;
-        circle(c, half, half, r - line / 2);
-        if (r > 4) c.setLineDash([r * 0.62, r * 0.38]);
-        c.lineWidth = line;
-        c.strokeStyle = paint;
-        c.stroke();
-      } else {
-        circle(c, half, half, r);
-        c.fillStyle = paint;
+        circle(c, half, half, r * 0.52);
+        c.fillStyle = theme.surface;
         c.fill();
       }
       sprites.set(key, img);
@@ -363,7 +432,16 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
     return img;
   }
 
-  const dotRadius = () => clamp(5.2 + 1.35 * Math.log2(view.s * 2), 1.9, 7);
+  /** Sol på någon sida av huset: halva pricken gul, halva blå. */
+  function halves(ctx, x, r) {
+    const paint = ctx.createLinearGradient(x - r, 0, x + r, 0);
+    paint.addColorStop(0.5, theme.sun);
+    paint.addColorStop(0.5, theme.shade);
+    return paint;
+  }
+
+  const dotRadius = () => clamp(5.4 + 1.4 * Math.log2(view.s * 2), 2, 7.5);
+  const focusRadius = () => clamp(16 + 3 * Math.log2(view.s * 2), 13, 22);
 
   function drawVenues(ctx, w, h, dpr) {
     const r = Math.round(dotRadius() * 4) / 4;
@@ -371,37 +449,108 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
       const half = Math.ceil(radius + 2.5);
       ctx.drawImage(sprite(item, radius, dpr), x - half, y - half, half * 2, half * 2);
     };
+    const bottom = frame().h;
     const visible = [];
+    const numbered = [];
     let focus = null;
     for (const item of venues) {
       const x = screenX(item.x);
       const y = screenY(item.y);
+      const pin = pins.indexOf(item.id);
       if (item.id === focusId) focus = { item, x, y };
-      else if (x > -r && x < w + r && y > -r && y < h + r) visible.push({ item, x, y });
+      else if (pin >= 0) numbered[pin] = { item, x, y };
+      else if (x > -r && x < w + r && y > -r && y < bottom + r) visible.push({ item, x, y });
     }
     // Sol ovanpå skugga, och inom varje grupp de viktigaste överst.
-    const layerOf = { sun: 2, part: 1 };
+    const levels = { sun: 2, part: 1 };
     for (const level of [0, 1, 2]) {
       for (let i = visible.length - 1; i >= 0; i--) {
         const { item, x, y } = visible[i];
-        if ((layerOf[item.status] ?? 0) !== level) continue;
+        if ((levels[item.status] ?? 0) !== level) continue;
         ctx.globalAlpha = item.dim ? 0.3 : 1;
         drawDot(item, x, y, r);
       }
     }
     ctx.globalAlpha = 1;
     if (focus) {
-      const fr = Math.max(r, 5);
-      circle(ctx, focus.x, focus.y, fr + 4.5);
-      ctx.fillStyle = theme.bg;
+      if (blocker) drawBlockerLine(ctx);
+      // De andra sidorna. Långt utzoomat ligger de under den stora pricken.
+      for (const s of sides.slice(1)) drawDot(s, screenX(s.x), screenY(s.y), 8);
+      circle(ctx, focus.x, focus.y, focusRadius());
+      ctx.fillStyle = theme.ink;
       ctx.fill();
-      circle(ctx, focus.x, focus.y, fr + 3.5);
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = theme.sun;
-      ctx.stroke();
-      drawDot(focus.item, focus.x, focus.y, fr);
+      circle(ctx, focus.x, focus.y, focusRadius() - 4);
+      ctx.fillStyle = focus.item.status === "part" ? halves(ctx, focus.x, focusRadius() - 4) : theme[focus.item.status];
+      ctx.fill();
     }
+    if (user) drawUser(ctx);
+    pinSpots = numbered.map((n, i) => ({ ...n, number: i + 1 })).filter(Boolean);
+    drawPins(ctx, pinSpots);
     drawNames(ctx, visible, focus, r, w, h);
+  }
+
+  /** Streckad linje från det valda stället till huset som tar solen. */
+  function drawBlockerLine(ctx) {
+    const [x, y] = [screenX(blocker.from.x), screenY(blocker.from.y)];
+    const [bx, by] = [screenX(blocker.x), screenY(blocker.y)];
+    if (Math.hypot(bx - x, by - y) < focusRadius() + 4) return;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(bx, by);
+    ctx.lineCap = "round";
+    ctx.setLineDash([2, 7]);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = ctx.fillStyle = theme.ink;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.lineCap = "butt";
+    circle(ctx, bx, by, 6);
+    ctx.fill();
+  }
+
+  let pinSpots = [];
+
+  /** De numrerade nålarna. Ligger två för tätt knuffas de isär en bit. */
+  function drawPins(ctx, spots) {
+    const GAP = PIN_R * 2 + 1;
+    for (let round = 0; round < 6; round++) {
+      for (let i = 0; i < spots.length; i++) {
+        for (let j = i + 1; j < spots.length; j++) {
+          const [a, b] = [spots[i], spots[j]];
+          const d = Math.hypot(b.x - a.x, b.y - a.y);
+          if (d >= GAP) continue;
+          const [ux, uy] = d > 0.01 ? [(b.x - a.x) / d, (b.y - a.y) / d] : [1, 0];
+          const push = (GAP - d) / 2;
+          a.x -= ux * push;
+          a.y -= uy * push;
+          b.x += ux * push;
+          b.y += uy * push;
+        }
+      }
+    }
+    ctx.font = `700 17px ${theme.sans}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (const { x, y, number, item } of spots) {
+      const [px, py] = [screenX(item.x), screenY(item.y)];
+      if (Math.hypot(px - x, py - y) > PIN_R) {
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(x, y);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = theme.ink;
+        ctx.stroke();
+      }
+      circle(ctx, x, y, PIN_R);
+      ctx.fillStyle = theme.ink;
+      ctx.fill();
+      circle(ctx, x, y, PIN_R - 3);
+      // Alla med nummer har sol. En halv prick skulle göra siffran svår att läsa.
+      ctx.fillStyle = theme.sun;
+      ctx.fill();
+      ctx.fillStyle = theme.ink;
+      ctx.fillText(String(number), x, y + 1);
+    }
   }
 
   function drawAreaNames(ctx, names) {
@@ -411,9 +560,9 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.lineWidth = 3;
-    ctx.strokeStyle = theme.bg;
-    ctx.fillStyle = theme.muted;
-    spaced(ctx, "1.5px");
+    ctx.strokeStyle = theme.surface;
+    ctx.fillStyle = theme.ink;
+    spaced(ctx, "0.3px");
     for (const { text, x, y, half } of layer.areaNames) {
       const [sx, sy] = [screenX(x), screenY(y)];
       const box = [sx - half, sy - 7, sx + half, sy + 7];
@@ -427,7 +576,7 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
   }
 
   const measured = new Map();
-  const NAME_PX = 12;
+  const NAME_PX = 13;
   let shownNames = new Map(); // id → var namnet stod senast
   let shownScale = 0;
 
@@ -479,9 +628,10 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
     };
 
     for (const { x, y } of visible) boxes.add([x - r, y - r, x + r, y + r]);
-    if (focus) place(focus, Math.max(r, 5) + 3, true);
+    for (const { x, y } of pinSpots) boxes.add([x - PIN_R, y - PIN_R, x + PIN_R, y + PIN_R]);
+    if (focus) place(focus, focusRadius(), true);
     if (showAll) {
-      boxes.add([0, h - 34, 110, h]); // skalstrecket
+      boxes.add([0, h - insets.bottom - 56, 124, h]); // skalstrecket och källan
       if (layer && Math.abs(layer.s / view.s - 1) < 1e-6) {
         const ox = screenX(layer.x);
         const oy = screenY(layer.y);
@@ -494,9 +644,9 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
       for (const v of free) if (steady(v)) place(v, r, false);
       for (const v of free) if (!steady(v)) place(v, r, false);
     }
-    ctx.strokeStyle = theme.bg;
+    ctx.strokeStyle = theme.surface;
     for (const { text, x, y, item } of placed.values()) {
-      ctx.globalAlpha = 0.85;
+      ctx.globalAlpha = 0.9;
       ctx.strokeText(text, x, y);
       ctx.globalAlpha = 1;
       ctx.fillStyle = item.id === focusId || item.status === "sun" || item.status === "part" ? theme.ink : theme.muted;
@@ -511,7 +661,7 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
     const meters = [5, 10, 20, 50, 100, 200, 500, 1000, 2000].findLast((m) => m * view.s <= 90) ?? 5;
     const width = meters * view.s;
     const x = 12;
-    const y = h - 12.5;
+    const y = h - insets.bottom - 30.5; // ovanför källhänvisningen
     const label = meters >= 1000 ? `${meters / 1000} km` : `${meters} m`;
     ctx.beginPath();
     ctx.moveTo(x, y - 5);
@@ -519,17 +669,17 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
     ctx.lineTo(x + width, y);
     ctx.lineTo(x + width, y - 5);
     ctx.lineJoin = "miter";
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = theme.bg;
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = theme.surface;
     ctx.stroke();
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 1.5;
     ctx.strokeStyle = theme.ink;
     ctx.stroke();
-    ctx.font = `500 11px ${theme.mono}`;
+    ctx.font = `600 13px ${theme.sans}`;
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
     ctx.lineWidth = 3;
-    ctx.strokeStyle = theme.bg;
+    ctx.strokeStyle = theme.surface;
     ctx.strokeText(label, x + 5, y - 5);
     ctx.fillStyle = theme.ink;
     ctx.fillText(label, x + 5, y - 5);
@@ -538,6 +688,8 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
   // ---------- Fingrar, mus och tangentbord ----------
 
   function venueAt(px, py, reach) {
+    const pin = pinSpots.find((p) => Math.hypot(p.x - px, p.y - py) <= Math.max(PIN_R, reach - 2));
+    if (pin) return pin.item;
     let best = null;
     let bestDist = reach;
     const stacked = [];
@@ -581,6 +733,8 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
   }
 
   function zoomSmoothly(px, py, factor) {
+    movedByUser = true;
+    aim = null;
     const to = motion?.to.s ?? view.s;
     const s = clamp(to * factor, scaleFor(MAX_RADIUS_M), scaleFor(MIN_RADIUS_M));
     const dx = px - surface.w / 2;
@@ -596,6 +750,7 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
     if (e.isPrimary) pointers.clear();
     canvas.setPointerCapture(e.pointerId);
     stopMotion();
+    requestRender(); // stannar kartan mitt i en rullning ska det märkas
     pointers.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
     const m = middle();
     gesture = { ...m, startX: m.x, startY: m.y, moved: pointers.size > 1, track: [] };
@@ -613,6 +768,7 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
     if (!gesture.moved) {
       if (Math.hypot(m.x - gesture.startX, m.y - gesture.startY) < TAP_SLOP_PX) return;
       gesture.moved = true;
+      movedByUser = true;
     }
     if (gesture.d && m.d) zoomAt(gesture.x, gesture.y, m.d / gesture.d);
     setView(view.x - (m.x - gesture.x) / view.s, view.y + (m.y - gesture.y) / view.s, view.s);
@@ -630,6 +786,7 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
     }
     const { moved, track } = gesture;
     gesture = null;
+    requestRender();
     if (e.type === "pointercancel") return;
     if (!moved) {
       tap(e.offsetX, e.offsetY, e.pointerType !== "mouse");
@@ -651,6 +808,7 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
     (e) => {
       e.preventDefault();
       stopMotion();
+      movedByUser = true;
       const lines = e.deltaMode === 1 ? 16 : 1;
       // Nyp på en styrplatta kommer som ctrl+hjul, med mycket mindre steg.
       const speed = e.ctrlKey ? 0.01 : 0.0018;
@@ -675,6 +833,8 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
     };
     if (!keys[e.key] || !view.s) return;
     e.preventDefault();
+    movedByUser = true;
+    aim = null;
     keys[e.key]();
   });
 
@@ -707,28 +867,75 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
       requestRender();
     },
     /** @param {{ id: string, x: number, y: number } | null} venue */
-    setFocus(venue, { pan = false } = {}) {
+    setFocus(venue) {
       focusId = venue?.id ?? null;
-      if (venue && pan) showPoint(venue);
+      blocker = null;
+      sides = [];
+      if (venue) showPoint(venue);
       requestRender();
     },
-    setUser(next, { pan = false } = {}) {
+    /**
+     * Det kartan visar om det valda stället.
+     * @param {{sides: {x, y, status}[], blocker: {from: {x, y}, x: number, y: number}|null}} next
+     */
+    setPlace(next) {
+      ({ sides, blocker } = next);
+      requestRender();
+    },
+    /** @param {string[]} ids */
+    setPins(ids) {
+      pins = ids;
+      requestRender();
+    },
+    setUser(next) {
       user = next;
-      if (user && pan) showPoint(user);
       requestRender();
     },
-    zoomBy(factor) {
-      if (view.s) zoomSmoothly(surface.w / 2, surface.h / 2, factor);
+    /**
+     * Hur mycket av kartan som ligger bakom panelen och sökfältet, i px.
+     * @param {number} hiddenBelow - så mycket nerifrån syns inte alls
+     */
+    setInsets(next, hiddenBelow = 0) {
+      if (covered === hiddenBelow && Object.keys(insets).every((k) => insets[k] === next[k])) return;
+      insets = next;
+      covered = hiddenBelow;
+      if (!view.s) return;
+      const now = performance.now();
+      if (aim?.until === Infinity) aim.until = now + AIM_MS; // startvyn: panelen har fått sin första storlek
+      if (aim && now < aim.until) {
+        const to = aim.target();
+        if (motion) motion.to = to;
+        else setView(to.x, to.y, to.s);
+      } else if (focusId && !motion) {
+        const venue = venues.find((v) => v.id === focusId);
+        if (venue) showPoint(venue);
+      }
+      requestRender();
     },
+    /** En karta som ingen ser behöver inte ritas. */
+    setHidden(next) {
+      hidden = next;
+      requestRender();
+    },
+    isVisible: (p, room) => Boolean(view.s) && isVisible(p, room),
+    metersPer: (px) => (view.s ? px / view.s : 0),
+    zoomBy(factor) {
+      const [ox, oy] = offset();
+      if (view.s) zoomSmoothly(surface.w / 2 + ox, surface.h / 2 + oy, factor);
+    },
+    /** Flyttar och zoomar så att alla punkterna syns. */
     fitTo(items) {
       if (!items.length) return;
-      sized(() => {
+      const target = () => {
         const xs = items.map((v) => v.x);
         const ys = items.map((v) => v.y);
         const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-        const s = Math.min((surface.w - 80) / (x1 - x0 || 1), (surface.h - 80) / (y1 - y0 || 1), scaleFor(200));
-        moveTo((x0 + x1) / 2, (y0 + y1) / 2, clamp(s, scaleFor(MAX_RADIUS_M), scaleFor(MIN_RADIUS_M)));
-      });
+        const room = [surface.w - insets.left - insets.right - 96, surface.h - insets.top - insets.bottom - 96].map((px) => Math.max(60, px));
+        const s = Math.min(room[0] / (x1 - x0 || 1), room[1] / (y1 - y0 || 1), scaleFor(120));
+        const fit = clamp(s, scaleFor(MAX_RADIUS_M), scaleFor(MIN_RADIUS_M));
+        return { ...centred({ x: (x0 + x1) / 2, y: (y0 + y1) / 2 }, fit), s: fit };
+      };
+      sized(() => aimAt(target));
     },
     requestRender,
   };
@@ -741,8 +948,6 @@ function circle(ctx, x, y, r) {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
 }
-
-const gridStep = (s) => [50, 100, 200, 500, 1000, 2000, 5000].find((m) => m * s >= 60) ?? 5000;
 
 const overlap = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
@@ -1050,7 +1255,7 @@ function* inBatches(ctx, list, paint) {
   yield;
 }
 
-const AREA_FONT = (theme) => `600 11px ${theme.sans}`;
+const AREA_FONT = (theme) => `700 14px ${theme.sans}`;
 const spaced = (ctx, px) => {
   if ("letterSpacing" in ctx) ctx.letterSpacing = px;
 };
@@ -1058,9 +1263,9 @@ const spaced = (ctx, px) => {
 /** Var stadsdelarnas namn ska stå. De ritas ovanpå prickarna, se drawAreaNames(). */
 function placeAreaNames(ctx, layer, city, theme, taken, dots) {
   ctx.font = AREA_FONT(theme);
-  spaced(ctx, "1.5px");
+  spaced(ctx, "0.3px");
   for (const label of city.labels) {
-    const text = label.name.toUpperCase();
+    const text = label.name;
     const x = (label.x - layer.x) * layer.s;
     const half = ctx.measureText(text).width / 2;
     // Flyttas en bit upp eller ner till raden med minst prickar i vägen, men
@@ -1082,12 +1287,12 @@ function* paintStreetNames(ctx, layer, streets, theme, taken, dots) {
   const { s, x: cx, y: cy, w, h } = layer;
   const SAME_NAME_PX = 260;
   const seen = new Map();
-  ctx.font = `400 11px ${theme.sans}`;
+  ctx.font = `500 12px ${theme.sans}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.lineWidth = 2.5;
   ctx.lineJoin = "round";
-  ctx.strokeStyle = theme.land;
+  ctx.strokeStyle = theme.streetMajor;
   ctx.fillStyle = theme.muted;
   const widths = new Map();
   let count = 0;

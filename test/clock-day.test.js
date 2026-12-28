@@ -101,9 +101,9 @@ test("until, next och left stämmer före, under och efter solen", () => {
     [900, 960],
   ];
   const up = { altitudeDeg: 30 };
-  assert.deepEqual(momentIn(intervals, up, 630), { status: "sun", until: 660, next: null, left: 90 });
-  assert.deepEqual(momentIn(intervals, up, 660), { status: "shade", until: null, next: [900, 960], left: 60 });
-  assert.deepEqual(momentIn(intervals, up, 1000), { status: "shade", until: null, next: null, left: 0 });
+  assert.deepEqual(momentIn(intervals, up, 630), { status: "sun", until: 660, stay: 30, next: null, left: 90 });
+  assert.deepEqual(momentIn(intervals, up, 660), { status: "shade", until: null, stay: 0, next: [900, 960], left: 60 });
+  assert.deepEqual(momentIn(intervals, up, 1000), { status: "shade", until: null, stay: 0, next: null, left: 0 });
   assert.equal(momentIn(intervals, { altitudeDeg: -5 }, 100).status, "night");
 });
 
@@ -140,11 +140,11 @@ test("läget för flera sidor: part, until, next och snittet av soltiden", () =>
     assert.equal(sides.length, 2);
     return rest;
   };
-  assert.deepEqual(at(620), { status: "sun", until: 700, next: null, left: 165, part: true, nextSide: -1 });
-  assert.deepEqual(at(660), { status: "sun", until: 700, next: null, left: 140, part: false, nextSide: -1 });
-  assert.deepEqual(at(750), { status: "sun", until: 900, next: null, left: 75, part: true, nextSide: -1 });
-  assert.deepEqual(at(500), { status: "shade", until: null, next: [600, 700], left: 175, part: false, nextSide: 0 });
-  assert.deepEqual(at(950), { status: "shade", until: null, next: null, left: 0, part: false, nextSide: -1 });
+  assert.deepEqual(at(620), { status: "sun", until: 700, stay: 80, next: null, left: 165, part: true, nextSide: -1 });
+  assert.deepEqual(at(660), { status: "sun", until: 700, stay: 40, next: null, left: 140, part: false, nextSide: -1 });
+  assert.deepEqual(at(750), { status: "sun", until: 900, stay: 150, next: null, left: 75, part: true, nextSide: -1 });
+  assert.deepEqual(at(500), { status: "shade", until: null, stay: 0, next: [600, 700], left: 175, part: false, nextSide: 0 });
+  assert.deepEqual(at(950), { status: "shade", until: null, stay: 0, next: null, left: 0, part: false, nextSide: -1 });
   assert.equal(momentOf(lists, { altitudeDeg: -5 }, 100).status, "night");
 });
 

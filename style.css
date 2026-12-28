@@ -1,36 +1,34 @@
-/* Sol-appens utseende. Principerna står i DESIGN.md: svart koordinatpapper,
-   guld bara för solen, primärknappen och fokus, mono bara för mätvärden,
-   inga mjuka skuggor. taggning.html har egna färger (taggning-tokens.css). */
+/* Sol-appens utseende. Principerna står i DESIGN.md: kartan fyller skärmen,
+   gult är sol, blått är skugga, vitt är hus och paneler.
+   taggning.html har egna färger (taggning-tokens.css). */
 
 /* ---------- Variabler ---------- */
-/* Kartan och skuggvyn läser --color-* och --font-* härifrån. Byter du namn
-   på någon, ändra också i src/shadowShapes.js, där kartans gråtoner står. */
+/* Kartan läser --color-*, --font-body och --map-* härifrån. Byter du namn på
+   någon, ändra också i src/shadowShapes.js, där reservvärdena står. */
 :root {
-  --color-bg: #141412;
-  --color-surface: #1d1d1a;
-  --color-surface-raised: #242420;
-  --color-surface-border: #3c3c35;
-  --color-ink: #f4f3ec;
-  --color-ink-muted: #a8a79c;
+  --color-ink: #15204a;
+  --color-ink-muted: #4a5478;
+  --color-surface: #ffffff;
+  --color-line: #d5dbee;
 
-  --color-sun: #d4af37;
-  --color-sun-strong: #e8c766;
-  --color-sun-leafy: #857136;
-  --color-sun-part: #9c8232; /* sol på någon sida, i dagskurvan */
-  --color-shade: #85acc9;
-  --color-night: #8f8f88;
-  --color-anomaly: #e2703f;
-  --color-confirm: #82b085;
-  --color-position: #9a86c9;
+  --color-sun: #ffb700;
+  --color-sun-soft: #ffdf4d;
+  --color-sun-leafy: #9db34a;
+  --color-shade: #2f4aa0;
+  --color-night: #8d97b5;
+  --color-link: #2f4aa0;
 
-  --font-body: "IBM Plex Sans", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --map-land: #ffe57e;
+  --map-shadow: #7f9be0;
 
-  --radius: 3px;
+  --font-body: "Familjen Grotesk", system-ui, sans-serif;
+
+  --radius: 12px;
   --touch: 44px; /* minsta träffyta */
   --gutter: 1rem;
-  --thumb: 18px;
-  --grid-line: rgba(212, 175, 55, 0.05);
+  --border: 2px solid var(--color-ink);
+  --thumb: 30px;
+  --sheet-h: 45vh; /* sätts av measure() i app.js */
 }
 
 /* ---------- Grund ---------- */
@@ -43,26 +41,41 @@
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
   -webkit-text-size-adjust: 100%;
 }
 
 body {
+  height: 100vh;
+  height: 100dvh;
   margin: 0;
-  padding-bottom: env(safe-area-inset-bottom);
+  overflow: hidden;
   font-family: var(--font-body);
   font-size: 1rem;
-  line-height: 1.45;
+  line-height: 1.35;
   color: var(--color-ink);
-  background:
-    repeating-linear-gradient(0deg, var(--grid-line) 0 1px, transparent 1px 40px),
-    repeating-linear-gradient(90deg, var(--grid-line) 0 1px, transparent 1px 40px),
-    var(--color-bg);
+  background: var(--map-land);
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+h1:focus {
+  outline: none;
 }
 
 button,
-input,
-select {
+input {
   font: inherit;
   color: inherit;
 }
@@ -72,412 +85,253 @@ button {
 }
 
 a {
-  color: var(--color-ink);
+  color: var(--color-link);
   text-underline-offset: 0.2em;
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-sun);
+  outline: 3px solid var(--color-shade);
   outline-offset: 2px;
 }
 
 .icon {
   display: block;
-  width: 1.125rem;
-  height: 1.125rem;
   flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
-[data-icon] {
+.button,
+.icon-button {
   display: inline-flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: var(--touch);
+  height: var(--touch);
+  padding: 0 1rem;
+  background: var(--color-surface);
+  border: var(--border);
+  border-radius: var(--radius);
+  font-weight: 600;
+  color: var(--color-ink);
+  text-decoration: none;
 }
 
 .icon-button {
-  display: grid;
-  place-items: center;
-  width: var(--touch);
-  height: var(--touch);
   padding: 0;
-  background: var(--color-surface);
-  border: 1px solid var(--color-surface-border);
-  border-radius: var(--radius);
 }
 
 .icon-button[aria-disabled="true"] {
-  color: var(--color-ink-muted);
+  color: var(--color-night);
   cursor: default;
+}
+
+.button.is-primary,
+.button[aria-pressed="true"] {
+  background: var(--color-ink);
+  color: var(--color-surface);
 }
 
 .link-button {
   min-height: var(--touch);
-  padding: 0 0.25rem;
+  padding: 0;
   background: none;
   border: 0;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+  font-weight: 600;
+  color: var(--color-link);
+  text-align: left;
 }
 
 @media (hover: hover) {
-  .icon-button:hover,
-  .chip:hover,
-  .action:hover,
-  .card-actions > *:hover,
-  .card-summary:hover,
-  .hero-tabs button:hover,
-  #load-more:hover {
-    background: var(--color-surface-raised);
+  .button:not(.is-primary, [aria-pressed="true"]):hover,
+  .icon-button:not([aria-disabled="true"]):hover,
+  .chip:not([aria-pressed="true"]):hover,
+  #locate:hover {
+    background: #eef1fa;
   }
-}
 
-/* ---------- Rubrik ---------- */
-#app-header {
-  padding: 0.875rem var(--gutter) 0.75rem;
-}
-
-.wordmark {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--color-sun);
-}
-
-h1 {
-  margin: 0.15rem 0 0;
-  font-size: clamp(1.375rem, 1.1rem + 1.3vw, 1.875rem);
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-}
-
-/* ---------- Tiden ---------- */
-#time-panel {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  display: grid;
-  grid-template-columns: minmax(0, auto) 1fr auto;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  padding: 0.5rem var(--gutter);
-  background: var(--color-surface);
-  border-block: 1px solid var(--color-surface-border);
-}
-
-.date-stepper {
-  display: flex;
-  min-width: 0;
-}
-
-.date-stepper .icon-button {
-  flex: none;
-  background: none;
-}
-
-#date-prev {
-  border-radius: var(--radius) 0 0 var(--radius);
-}
-
-#date-next {
-  border-radius: 0 var(--radius) var(--radius) 0;
-}
-
-#date-input {
-  min-width: 0;
-  width: 8.25rem;
-  height: var(--touch);
-  padding: 0 0.25rem;
-  background: none;
-  border: 1px solid var(--color-surface-border);
-  border-inline: 0;
-  border-radius: 0;
-  font-family: var(--font-mono);
-  font-size: 1rem; /* mindre får iOS att zooma in sidan */
-  font-weight: 500;
-  text-align: center;
-}
-
-#date-input::-webkit-calendar-picker-indicator {
-  margin-left: 0;
-}
-
-/* På en telefon öppnar hela fältet väljaren, så ikonen tar bara plats. I ett
-   smalt datorfönster får den inte plats bredvid årtalet. */
-@media (pointer: coarse), (max-width: 480px) {
-  #date-input::-webkit-calendar-picker-indicator {
-    display: none;
+  .link-button:hover,
+  .row:hover .row-name,
+  .group-head:hover .group-name {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
-}
-
-#time-display {
-  justify-self: end;
-  font-family: var(--font-mono);
-  font-size: 1.5rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-#now-button {
-  min-width: var(--touch);
-  height: var(--touch);
-  padding: 0 0.875rem;
-  background: none;
-  border: 1px solid var(--color-sun);
-  border-radius: var(--radius);
-  font-weight: 600;
-  color: var(--color-sun);
-}
-
-#now-button[aria-pressed="true"] {
-  background: var(--color-sun);
-  color: var(--color-bg);
-}
-
-.day-curve {
-  position: relative;
-  grid-column: 1 / -1;
-}
-
-/* Reglagets handtag rör sig från halva sin bredd in till halva sin bredd
-   från slutet, så kurvan får samma marginal. */
-#curve {
-  position: absolute;
-  inset: 0 calc(var(--thumb) / 2) auto;
-  display: block;
-  width: calc(100% - var(--thumb));
-  height: 48px;
-  background: var(--color-bg);
-}
-
-.curve-area {
-  fill: var(--color-sun);
-}
-
-.curve-area.is-part {
-  fill: var(--color-sun-part);
-}
-
-.curve-cloud {
-  fill: #5d5f60;
-}
-
-#time-slider {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 48px;
-  margin: 0;
-  background: none;
-  appearance: none;
-  -webkit-appearance: none;
-  cursor: ew-resize;
-  touch-action: pan-y;
-}
-
-#time-slider::-webkit-slider-runnable-track {
-  height: 48px;
-}
-
-#time-slider::-moz-range-track {
-  height: 48px;
-  background: none;
-}
-
-#time-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: var(--thumb);
-  height: 48px;
-  background:
-    radial-gradient(circle at 50% 50%, var(--color-ink) 0 6px, var(--color-bg) 6.5px 8.5px, transparent 9px),
-    linear-gradient(var(--color-ink), var(--color-ink)) center / 2px 100% no-repeat;
-}
-
-#time-slider::-moz-range-thumb {
-  width: var(--thumb);
-  height: 48px;
-  border: 0;
-  border-radius: 0;
-  background:
-    radial-gradient(circle at 50% 50%, var(--color-ink) 0 6px, var(--color-bg) 6.5px 8.5px, transparent 9px),
-    linear-gradient(var(--color-ink), var(--color-ink)) center / 2px 100% no-repeat;
-}
-
-#scale-key {
-  font-family: var(--font-body);
-}
-
-.curve-scale {
-  display: flex;
-  justify-content: space-between;
-  padding: 0.2rem calc(var(--thumb) / 2) 0;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--color-ink-muted);
-}
-
-#status-line {
-  min-height: 1.45em;
-  margin: 0;
-  padding: 0.625rem var(--gutter);
-  font-size: 0.9375rem;
 }
 
 /* ---------- Kartan ---------- */
-#hero {
-  scroll-margin-top: 9.5rem;
+#app {
+  position: fixed;
+  inset: 0;
 }
 
-.hero-canvas-wrap {
-  position: relative;
-  height: 46vh;
-  height: 46svh;
-  min-height: 260px;
-  background: var(--color-surface);
-  border-block: 1px solid var(--color-surface-border);
+#map {
+  position: absolute;
+  inset: 0;
 }
 
-.hero-canvas-wrap canvas {
+#map-canvas {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.hero-canvas-wrap canvas:focus-visible {
-  outline-offset: -2px;
-}
-
-.hero-tabs {
-  position: absolute;
-  top: 0.5rem;
-  left: 0.5rem;
-  display: flex;
-}
-
-.hero-tabs button {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  height: var(--touch);
-  padding: 0 0.75rem;
-  background: var(--color-surface);
-  border: 1px solid var(--color-surface-border);
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--color-ink-muted);
-}
-
-.hero-tabs button:first-child {
-  border-radius: var(--radius) 0 0 var(--radius);
-}
-
-.hero-tabs button:last-child {
-  margin-left: -1px;
-  border-radius: 0 var(--radius) var(--radius) 0;
-}
-
-.hero-tabs button[aria-pressed="true"] {
-  background: var(--color-ink);
-  border-color: var(--color-ink);
-  color: var(--color-bg);
+#map-canvas:focus-visible {
+  outline-offset: -5px;
 }
 
 #map-controls {
   position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
-  display: grid;
-  gap: 0.375rem;
-}
-
-#hero-caption {
-  display: block;
-  width: 100%;
-  min-height: var(--touch);
-  padding: 0.5rem var(--gutter);
-  background: var(--color-surface);
-  border: 0;
-  border-bottom: 1px solid var(--color-surface-border);
-  text-align: left;
-  font-variant-numeric: tabular-nums;
-}
-
-#legend {
+  right: 0.75rem;
+  bottom: calc(var(--sheet-h) + 0.75rem);
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  margin: 0;
-  padding: 0.5rem var(--gutter);
-  list-style: none;
-  font-size: 0.8125rem;
-  color: var(--color-ink-muted);
+  gap: 0.5rem;
 }
 
-#legend li {
-  display: flex;
+/* På pekskärm nyper man, och kartan är liten nog ändå. */
+@media (pointer: coarse) and (max-width: 959px) {
+  #zoom-in,
+  #zoom-out {
+    display: none;
+  }
+}
+
+#locate {
+  display: inline-flex;
   align-items: center;
   gap: 0.4rem;
+  height: var(--touch);
+  padding: 0 1rem 0 0.75rem;
+  background: var(--color-surface);
+  border: var(--border);
+  border-radius: 22px;
+  font-weight: 600;
 }
 
-.dot {
-  width: 0.625rem;
-  height: 0.625rem;
-  border: 2px solid var(--dot);
-  border-radius: 50%;
-  background: var(--dot);
+#map-credit {
+  position: absolute;
+  left: 0.75rem;
+  bottom: calc(var(--sheet-h) + 0.35rem);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-ink);
+  text-decoration: none;
+  text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff;
 }
 
-.dot.sun {
-  --dot: var(--color-sun);
+/* ---------- Panelen ---------- */
+#sheet {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - 0.75rem);
+  background: var(--color-surface);
+  border-top: var(--border);
+  border-radius: 20px 20px 0 0;
 }
 
-.dot.shade {
-  --dot: var(--color-shade);
+#panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding-top: 1.125rem;
 }
 
-.dot.part {
-  border: 0;
-  background: linear-gradient(to right, var(--color-sun) 50%, var(--color-shade) 50%);
+#panel-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 var(--gutter);
 }
 
-.dot.hollow {
-  background: none;
+#panel-title {
+  flex: 1;
+}
+
+#panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 var(--gutter);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+[data-view="list"] :is(#map-controls, #map-credit) {
+  display: none;
+}
+
+[data-view="list"] #sheet {
+  top: max(0.75rem, env(safe-area-inset-top));
+}
+
+/* Så mycket av kartan ska alltid synas runt det valda stället. */
+[data-view="place"] #sheet {
+  max-height: 70%;
+}
+
+#message {
+  margin: 0.75rem var(--gutter) 0;
+  padding: 0.625rem 0.75rem;
+  border: var(--border);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+
+#note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 0;
 }
 
 /* ---------- Sök och filter ---------- */
 #filters {
-  padding: 0.75rem var(--gutter) 0.5rem;
+  display: grid;
+  gap: 0.625rem;
+  margin-top: 0.75rem;
+}
+
+[data-view="start"] #filters {
+  position: fixed;
+  top: max(0.75rem, env(safe-area-inset-top));
+  right: 0;
+  left: 0;
+  margin: 0;
+  pointer-events: none; /* kartan går att dra mellan knapparna */
+}
+
+[data-view="start"] #filters > * > * {
+  pointer-events: auto;
 }
 
 .search {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  height: 48px;
-  padding: 0 0.75rem;
-  background: var(--color-surface);
-  border: 1px solid var(--color-surface-border);
-  border-radius: var(--radius);
-  color: var(--color-ink-muted);
+  position: relative;
+  display: block;
+  margin: 0 var(--gutter);
 }
 
-.search:focus-within {
-  border-color: var(--color-sun);
+.search .icon {
+  position: absolute;
+  top: 0.875rem;
+  left: 0.875rem;
+  pointer-events: none;
 }
 
 #search-input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 0;
-  background: none;
-  border: 0;
-  outline: 0;
-  font-size: 1rem;
-  color: var(--color-ink);
+  display: block;
+  width: 100%;
+  height: 48px;
+  padding: 0 0.75rem 0 2.75rem;
+  background: var(--color-surface);
+  border: var(--border);
+  border-radius: var(--radius);
+  font-size: 1.0625rem; /* mindre än 1rem får iOS att zooma in sidan */
+  appearance: none;
+  -webkit-appearance: none;
 }
 
 #search-input::placeholder {
@@ -488,8 +342,8 @@ h1 {
 .chips {
   display: flex;
   gap: 0.5rem;
-  margin: 0.625rem calc(-1 * var(--gutter)) 0;
-  padding: 0.125rem var(--gutter);
+  padding: 0.25rem var(--gutter);
+  margin: -0.25rem 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -499,364 +353,598 @@ h1 {
 }
 
 .chip {
-  display: flex;
   flex: none;
-  align-items: center;
-  gap: 0.4rem;
   height: var(--touch);
-  padding: 0 0.8rem;
+  padding: 0 0.9rem;
   background: var(--color-surface);
-  border: 1px solid var(--color-surface-border);
-  border-radius: var(--radius);
+  border: var(--border);
+  border-radius: 22px;
   font-size: 0.9375rem;
+  font-weight: 600;
 }
 
 .chip[aria-pressed="true"] {
   background: var(--color-ink);
-  border-color: var(--color-ink);
-  color: var(--color-bg);
+  color: var(--color-surface);
 }
 
-.chip .icon {
-  width: 1rem;
-  height: 1rem;
-}
-
-.results-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 0.375rem;
-  font-size: 0.9375rem;
-  color: var(--color-ink-muted);
-}
-
-#result-count {
-  margin: 0;
-  white-space: nowrap;
-}
-
-.sort {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-#sort {
-  height: var(--touch);
-  padding: 0 0.5rem;
-  background: var(--color-surface);
-  border: 1px solid var(--color-surface-border);
-  border-radius: var(--radius);
-  color: var(--color-ink);
-}
-
-#message {
-  margin: 0 var(--gutter) 0.5rem;
-  padding: 0.625rem 0.75rem;
-  background: var(--color-surface-raised);
-  border: 1px solid var(--color-surface-border);
-  border-radius: var(--radius);
-  overflow-wrap: anywhere;
-}
-
-/* ---------- Korten ---------- */
-#results-list {
+/* ---------- Rader ---------- */
+#top-list,
+.group-rows {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--color-surface-border);
 }
 
-.card {
-  --status: var(--color-night);
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-surface-border);
+#top-list {
+  margin-top: 0.25rem;
 }
 
-.card[data-status="sun"],
-.card[data-status="part"] {
-  --status: var(--color-sun);
+#top-list li,
+.group-rows li + li {
+  border-top: 1px solid var(--color-line);
 }
 
-.card[data-status="shade"] {
-  --status: var(--color-shade);
+#top-list li:first-child {
+  border-top: 0;
 }
 
-.card.is-focused {
-  outline: 2px solid var(--color-sun);
-  outline-offset: -2px;
-}
-
-.card-summary {
+.row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: start;
+  align-items: center;
   gap: 0 0.75rem;
   width: 100%;
-  min-height: 4rem;
-  padding: 0.75rem var(--gutter) 0.625rem;
+  min-height: 3.375rem;
+  padding: 0.375rem 0;
   background: none;
   border: 0;
   text-align: left;
 }
 
-.card-summary:focus-visible {
-  outline-offset: -2px;
+/* Samma prick och samma nummer som på kartan. */
+.row-mark {
+  --status: var(--color-night);
+  width: 14px;
+  height: 14px;
+  background: var(--status);
+  border: 2px solid var(--color-ink);
+  border-radius: 50%;
 }
 
-.card-status-icon {
-  margin-top: 0.15rem;
-  color: var(--status);
+.row-mark[data-status="sun"] {
+  --status: var(--color-sun);
 }
 
-.card-main {
+.row-mark[data-status="shade"] {
+  --status: var(--color-shade);
+}
+
+/* Sol på någon sida av huset, men inte på alla. */
+.row-mark[data-status="part"] {
+  background: linear-gradient(to right, var(--color-sun) 50%, var(--color-shade) 50%);
+}
+
+/* På numret skulle halvan göra siffran svår att läsa. Texten säger vilken sida. */
+.row-mark.is-number[data-status="part"] {
+  background: var(--color-sun);
+}
+
+.row-mark.is-hollow[data-status="part"] {
+  background: radial-gradient(circle, var(--color-surface) 0 2.5px, transparent 3px), linear-gradient(to right, var(--color-sun) 50%, var(--color-shade) 50%);
+}
+
+.row-mark.is-hollow:not([data-status="part"]) {
+  background: radial-gradient(circle, var(--color-surface) 0 2.5px, var(--status) 3px);
+}
+
+.row-mark.is-number {
   display: grid;
-  gap: 0.1rem;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-width: 3px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
-.card-name {
+.row-main {
+  display: grid;
+}
+
+.row-name {
+  font-size: 1.0625rem;
   font-weight: 600;
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
-.card-meta,
-.card-remaining {
-  font-size: 0.8125rem;
+.row-meta {
+  font-size: 0.875rem;
+  line-height: 1.25;
   color: var(--color-ink-muted);
 }
 
-.card-figures {
-  display: grid;
-  gap: 0.1rem;
-  justify-items: end;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.card-verdict {
+.row-time {
   font-weight: 600;
-  color: var(--status);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-/* Dagens soltider: guld där det är sol, ett streck för den valda tiden. */
-.card-strip {
-  position: relative;
-  grid-column: 1 / -1;
-  height: 5px;
-  margin-top: 0.5rem;
-  background: #34342e bottom / 100% 100% no-repeat;
+/* ---------- Listans grupper ---------- */
+#groups {
+  margin-top: 0.75rem;
 }
 
-.card-strip-now {
-  position: absolute;
-  top: -3px;
-  width: 2px;
-  height: 11px;
-  margin-left: -1px;
+.group {
+  border-top: var(--border);
+}
+
+.group h2 {
+  font-size: 1.125rem;
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-weight: 700;
+  text-align: left;
+}
+
+.group-name {
+  flex: 1;
+}
+
+.group-size {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-muted);
+}
+
+.group-head[aria-expanded="true"] .icon {
+  transform: rotate(180deg);
+}
+
+.group-rows,
+.group > .link-button {
+  border-top: 1px solid var(--color-line);
+}
+
+.group-rows:empty {
+  border-top: 0;
+}
+
+.group > .link-button {
+  width: 100%;
+}
+
+#whole-city {
+  width: 100%;
+  border-top: var(--border);
+}
+
+/* ---------- Ett ställe ---------- */
+#place-view {
+  display: grid;
+  gap: 0.875rem;
+  padding-bottom: 1rem;
+}
+
+.place-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.place-head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.place-head h1 {
+  font-size: 1.75rem;
+  overflow-wrap: anywhere;
+}
+
+.place-head p {
+  text-wrap: balance;
+  margin-top: 0.25rem;
+  color: var(--color-ink-muted);
+}
+
+.verdict {
+  padding: 0.75rem 1rem 0.875rem;
+  background: var(--color-shade);
+  border-radius: var(--radius);
+  color: var(--color-surface);
+}
+
+.verdict[data-status="sun"],
+.verdict[data-status="part"] {
+  background: var(--color-sun-soft);
+  color: var(--color-ink);
+}
+
+/* Sol på någon sida av huset: gult med en kant av skugga. */
+.verdict[data-status="part"] {
+  border-bottom: 8px solid var(--color-shade);
+}
+
+.verdict[data-status="night"] {
   background: var(--color-ink);
 }
 
-.card-detail {
-  padding: 0.25rem var(--gutter) 1rem;
-  font-size: 0.9375rem;
+.verdict-title {
+  margin-bottom: 0.2rem;
+  font-size: 1.875rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 
-.card-reason {
-  margin: 0 0 0.5rem;
-  max-width: 60ch;
+/* Dagen från soluppgång till solnedgång: gult är sol, blått är skugga. */
+.strip-day {
+  position: relative;
+  height: 26px;
+  background-color: var(--color-shade);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.strip-side {
+  font-size: 0.875rem;
+  color: var(--color-ink-muted);
+}
+
+.has-sides .strip-day {
+  height: 16px;
+  margin: 0.125rem 0 0.375rem;
+}
+
+.strip-now {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  margin-left: -4px;
+  background: var(--color-ink);
+  border: solid var(--color-surface);
+  border-width: 0 2px;
+}
+
+.strip-hours {
+  position: relative;
+  height: 1.25rem;
+  margin-top: 0.2rem;
+  font-size: 0.875rem;
+  color: var(--color-ink-muted);
+}
+
+.strip-hours span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.place-actions {
+  display: flex;
+  gap: 0.625rem;
+}
+
+.place-actions .is-primary {
+  flex: 1;
+}
+
+.place-actions .icon-starFilled {
+  color: var(--color-sun);
+}
+
+.vote {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.vote > span {
+  flex: 1;
+}
+
+.facts {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--color-line);
 }
 
 .fact {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 0.6rem;
-  margin: 0;
-  padding: 0.25rem 0;
-  color: var(--color-ink-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .fact .icon {
-  width: 1rem;
-  height: 1rem;
-  margin-top: 0.2rem;
+  margin-top: 0.05rem;
 }
 
-.fact .icon-warning {
-  color: var(--color-anomaly);
+/* ---------- Tiden ---------- */
+#time-dock {
+  flex: none;
+  padding: 0.5rem var(--gutter) max(0.75rem, env(safe-area-inset-bottom));
+  border-top: var(--border);
 }
 
-.card-actions {
+.dock-row {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
+  align-items: center;
+  gap: 0.25rem;
 }
 
-.action,
-.card-actions > *,
-.vote {
-  display: inline-flex;
+#time-display {
+  width: 5.25rem;
+  font-size: 1.875rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+#now-button {
+  margin-left: auto;
+}
+
+/* Datumfältet ligger osynligt ovanpå texten, så att telefonens egen väljare
+   öppnas var man än trycker. */
+.date {
+  position: relative;
+  display: flex;
   align-items: center;
-  gap: 0.4rem;
-  min-height: var(--touch);
-  padding: 0 0.75rem;
-  background: none;
-  border: 1px solid var(--color-surface-border);
+  min-width: var(--touch);
+  height: var(--touch);
+  padding: 0 0.25rem;
   border-radius: var(--radius);
-  font-size: 0.9375rem;
-  color: var(--color-ink);
-  text-decoration: none;
 }
 
-.card-actions .icon,
-.vote .icon {
-  width: 1rem;
-  height: 1rem;
+.date:focus-within {
+  outline: 3px solid var(--color-shade);
 }
 
-.card-actions .icon-starFilled {
-  color: var(--color-sun);
+#date-text {
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  white-space: nowrap;
 }
 
-.card-vote {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.875rem;
+#date-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
 }
 
-.card-vote > span {
-  flex: 1 1 18rem;
+#date-prev,
+#date-next {
+  display: none;
+  border-color: transparent;
 }
 
-.vote[aria-pressed="true"] {
-  border-color: var(--color-ink);
-  background: var(--color-ink);
-  color: var(--color-bg);
+.slider {
+  position: relative;
 }
 
-.empty {
-  padding: 1.5rem var(--gutter);
+/* Handtaget rör sig från halva sin bredd in till halva sin bredd från slutet. */
+#slider-track {
+  position: absolute;
+  inset: calc(50% - 4px) calc(var(--thumb) / 2) auto;
+  height: 8px;
+  background-color: var(--color-ink);
+  border: 2px solid var(--color-ink);
+  border-radius: 4px;
 }
 
-.empty p {
-  margin: 0 0 0.75rem;
-}
-
-#load-more {
+#time-slider {
+  position: relative;
   display: block;
-  width: calc(100% - 2 * var(--gutter));
-  min-height: 48px;
-  margin: 1rem var(--gutter);
-  background: var(--color-surface);
-  border: 1px solid var(--color-surface-border);
-  border-radius: var(--radius);
+  width: 100%;
+  height: var(--touch);
+  margin: 0;
+  background: none;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  touch-action: pan-y;
 }
 
-/* ---------- Sidfot ---------- */
+#time-slider::-webkit-slider-runnable-track {
+  height: var(--thumb);
+  background: none;
+}
+
+#time-slider::-moz-range-track {
+  height: var(--thumb);
+  background: none;
+}
+
+#time-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  background: var(--color-sun);
+  border: 3px solid var(--color-ink);
+  border-radius: 50%;
+}
+
+#time-slider::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  background: var(--color-sun);
+  border: 3px solid var(--color-ink);
+  border-radius: 50%;
+}
+
+.dock-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-muted);
+}
+
+/* ---------- Om appen ---------- */
 footer {
-  padding: 0.5rem var(--gutter) 1.5rem;
+  padding-bottom: 1rem;
+  border-top: var(--border);
   font-size: 0.875rem;
   color: var(--color-ink-muted);
 }
 
 footer p {
-  max-width: 68ch;
+  margin-top: 0.75rem;
 }
 
 #how summary {
+  display: flex;
+  align-items: center;
   min-height: var(--touch);
-  padding: 0.7rem 0;
-  font-size: 0.9375rem;
+  font-size: 1rem;
+  font-weight: 600;
   color: var(--color-ink);
   cursor: pointer;
 }
 
-.noscript {
-  padding: 1rem var(--gutter);
+#legend {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* ---------- Bred skärm: kartan till vänster, listan till höger ---------- */
-@media (min-width: 960px) {
+#legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.vote-log .link-button {
+  display: block;
+}
+
+.noscript {
+  position: relative;
+  padding: 1rem;
+  background: var(--color-surface);
+}
+
+/* ---------- Bred skärm: panelen till vänster, kartan till höger ---------- */
+/* Samma villkor som `wide` i app.js. */
+@media (min-width: 960px), (min-width: 640px) and (max-height: 480px) {
   :root {
+    --panel-w: clamp(20rem, 32vw, 25rem);
     --gutter: 1.5rem;
-    --panel: 5.75rem;
   }
 
-  #time-panel {
-    grid-template-columns: auto auto auto minmax(0, 1fr);
-    gap: 1.25rem;
-    height: var(--panel);
+  #map {
+    left: var(--panel-w);
   }
 
-  .day-curve {
-    grid-column: auto;
+  #sheet {
+    inset: 0 auto 0 0;
+    width: var(--panel-w);
+    max-height: none;
+    border: 0;
+    border-right: var(--border);
+    border-radius: 0;
   }
 
-  main {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(24rem, 30rem);
-    align-items: start;
-    border-top: 1px solid var(--color-surface-border);
+  [data-view="place"] #sheet {
+    max-height: none;
   }
 
-  #hero {
-    position: sticky;
-    top: var(--panel);
-    display: flex;
-    flex-direction: column;
-    height: calc(100vh - var(--panel));
-    border-right: 1px solid var(--color-surface-border);
+  #panel {
+    padding-top: 1.5rem;
   }
 
-  .hero-canvas-wrap {
-    flex: 1;
-    height: auto;
-    min-height: 0;
-    border-top: 0;
+  #panel-title {
+    font-size: 2rem;
   }
 
-  #results {
-    --gutter: 1.25rem;
+  #filters,
+  [data-view="start"] #filters {
+    position: static;
+    margin-top: 1rem;
   }
 
   .chips {
     flex-wrap: wrap;
-    margin-inline: 0;
-    padding-inline: 0;
-    overflow: visible;
   }
 
-  footer {
-    border-top: 1px solid var(--color-surface-border);
+  #map-controls {
+    top: 1rem;
+    right: 1rem;
+    bottom: auto;
+  }
+
+  #map-credit {
+    bottom: auto;
+    top: 1rem;
+    left: 1rem;
+  }
+
+  #time-dock {
+    position: fixed;
+    right: 1.5rem;
+    bottom: 1.5rem;
+    left: calc(var(--panel-w) + 1.5rem);
+    max-width: 45rem;
+    margin-inline: auto;
+    padding: 0.75rem 1.25rem;
+    background: var(--color-surface);
+    border: var(--border);
+    border-radius: 16px;
+  }
+
+  #date-prev,
+  #date-next {
+    display: inline-flex;
   }
 }
 
-/* Liggande telefon: då tar en fast tidspanel halva skärmen. */
-@media (max-height: 480px) and (max-width: 959px) {
-  #time-panel {
-    position: static;
+/* Liggande telefon: allt en storlek mindre. */
+@media (min-width: 640px) and (max-height: 480px) {
+  :root {
+    --gutter: 1rem;
   }
 
-  .hero-canvas-wrap {
-    height: 80svh;
-  }
-}
-
-/* Riktigt smala telefoner: datumfältet behöver platsen, och dess egen
-   väljare gör samma jobb som pilarna. */
-@media (max-width: 350px) {
-  .date-stepper .icon-button {
-    display: none;
+  #panel {
+    padding-top: 0.75rem;
   }
 
-  #date-input {
-    border-inline: 1px solid var(--color-surface-border);
-    border-radius: var(--radius);
+  #panel-title {
+    font-size: 1.375rem;
+  }
+
+  .chips {
+    flex-wrap: nowrap;
+  }
+
+  #time-dock {
+    right: 0.75rem;
+    bottom: 0.75rem;
+    left: calc(var(--panel-w) + 0.75rem);
+    padding: 0.25rem 0.75rem 0.5rem;
   }
 }

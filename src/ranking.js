@@ -1,4 +1,4 @@
-// Vilka ställen som visas, och i vilken ordning. Rena funktioner.
+// Vilka ställen som visas, i vilken grupp och i vilken ordning. Rena funktioner.
 
 /**
  * @typedef {{
@@ -15,7 +15,6 @@
  */
 
 const TESTS = {
-  sun: (e) => e.moment.status === "sun",
   // Okända öppettider räknas inte som öppet: då är svaret inte känt.
   open: (e) => e.open?.open === true,
   confirmed: (e) => Boolean(e.venue.outdoorSource),
@@ -38,12 +37,8 @@ export function matches(entry, filters, query) {
   return query.split(" ").every((word) => entry.search.includes(word));
 }
 
-const byName = (a, b) => a.venue.name.localeCompare(b.venue.name, "sv");
-
-function statusRank({ moment }) {
-  if (moment.status === "sun") return 0;
-  return moment.next ? 1 : 2;
-}
+const { compare } = new Intl.Collator("sv");
+const byName = (a, b) => compare(a.venue.name, b.venue.name);
 
 const unplaced = ({ venue }) => (venue.source === "osaker" || venue.roof ? 1 : 0);
 
@@ -57,28 +52,44 @@ function doubt(e) {
   return (e.open?.open === false ? 2 : 0) + (e.venue.outdoorSource ? 0 : 1) + unplaced(e) + leafDoubt(e) + (e.moment.part ? 1 : 0);
 }
 
-/** Soltiden kan vara fel: läget är osäkert, eller så står det träd i vägen. */
-const shaky = (e) => (unplaced(e) || isLeafy(e) ? 1 : 0);
-
 // Så mycket längre får man gå till ett säkert ställe än till ett osäkert.
 const DETOUR_M = 400;
 
 const SORTS = {
-  best: (a, b) =>
-    statusRank(a) - statusRank(b) ||
-    (a.distance !== null && b.distance !== null
-      ? a.distance + doubt(a) * DETOUR_M - (b.distance + doubt(b) * DETOUR_M)
-      : doubt(a) - doubt(b) || b.moment.left - a.moment.left) ||
-    byName(a, b),
   // Ett ställe med okänt läge får ofta sol hela dagen bara för att punkten
-  // hamnat mitt på en öppen yta. Sådana ska inte toppa listan.
-  longest: (a, b) => shaky(a) - shaky(b) || b.moment.left - a.moment.left || doubt(a) - doubt(b) || byName(a, b),
-  nearest: (a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity) || byName(a, b),
-  name: byName,
+  // hamnat mitt på en öppen yta. Därför går säkert före länge.
+  best: (a, b) => doubt(a) - doubt(b) || b.moment.left - a.moment.left || byName(a, b),
+  near: (a, b) => a.distance + doubt(a) * DETOUR_M - (b.distance + doubt(b) * DETOUR_M) || byName(a, b),
 };
 
-/** @returns {Entry[]} */
-export function rank(entries, { filters, query, sort }) {
-  const q = searchKey(query);
-  return entries.filter((e) => matches(e, filters, q)).sort(SORTS[sort] ?? SORTS.best);
+/**
+ * @param {"best"|"near"} sort - "near" kräver att avståndet är känt
+ * @returns {Entry[]}
+ */
+export const sorted = (entries, sort) => [...entries].sort(SORTS[sort]);
+
+/** Grupperna i listan, i den ordning de visas. */
+export const GROUPS = ["long", "short", "later", "none"];
+const LONG_MIN = 120;
+
+export function groupOf({ moment }) {
+  if (moment.status === "sun") return moment.stay >= LONG_MIN ? "long" : "short";
+  return moment.next ? "later" : "none";
+}
+
+/**
+ * De tre som får nummer på kartan. Med `spread` hoppas ställen över som ligger
+ * närmare än så (i meter) ett redan valt, så att nålarna går att skilja åt.
+ * Räcker inte de utspridda fylls det på med de bästa av resten.
+ * @param {Entry[]} list - redan sorterad
+ */
+export function pickTop(list, { count = 3, spread = 0 } = {}) {
+  const apart = (a, b) => Math.hypot(a.venue.x - b.venue.x, a.venue.y - b.venue.y) >= spread;
+  const picked = [];
+  for (const e of list) {
+    if (picked.length === count) return picked;
+    if (picked.every((p) => apart(p, e))) picked.push(e);
+  }
+  for (const e of list) if (picked.length < count && !picked.includes(e)) picked.push(e);
+  return picked;
 }
