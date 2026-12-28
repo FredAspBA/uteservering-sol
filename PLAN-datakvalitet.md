@@ -654,8 +654,8 @@ ställena "sol" mitt på dagen (1088 av 1200 kl 15:30 den 20 juni).
 **Åtgärd.** `scripts/lib/seat-position.js` gissar var gästerna sitter: `yta`
 (inritad `leisure=outdoor_seating`), `ute` (punkten redan utomhus), `fasad`
 (3 m framför fasaden mot gatan, adressgatan först), `osaker`. Det egna huset
-räknas som alla andra. Samma tid ger nu 703 av 1115 (63 %). Senaste körningen:
-yta 18, ute 38, fasad 863, osäker 196. Att välja "soligaste sidan" testades,
+räknas som alla andra. Samma tid ger nu 703 av 1116 (63 %). Senaste körningen:
+yta 18, ute 38, fasad 863, osäker 197. Att välja "soligaste sidan" testades,
 gav ingen mätbar vinst och används inte.
 
 **Validering** (`npm run validate-seats`):
@@ -673,12 +673,12 @@ gav ingen mätbar vinst och används inte.
 - Andel sol på 21 inritade ytor: 61,1 %. Över hela listan (kl 8–21,
   april–september) gick snittet från 73,9 % till 51,5 %.
 
-**Dubbletter.** 101 av 231 registerställen "inte i OSM" fanns redan i OSM under
+**Dubbletter.** 101 av 232 registerställen "inte i OSM" fanns redan i OSM under
 nästan samma namn, ibland med ett eller två teckens skillnad ("Ölkaféet"/
 "Ölcafeet"). `scripts/lib/register-match.js` sätter `sameAs` och tillståndet
 följer med till OSM-stället. 22 registerställen utanför området visas inte
-längre. 130 ställen finns bara i registret. Uteservering bekräftad för 516
-(199 OSM, 317 registret), alkohol ja för 460 (432 ur registret).
+längre. 131 ställen finns bara i registret. Uteservering bekräftad för 517
+(199 OSM, 318 registret), alkohol ja för 461 (433 ur registret).
 
 **Området.** Den gamla rutan slutade vid latitud 55,615, mitt i Västra hamnen.
 Nu går den till 55,625 och österut till 13,045 (`scripts/lib/area.js`). Det gav

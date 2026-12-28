@@ -28,10 +28,10 @@ Prioriterat överst. Bocka av / ta bort rader när de är gjorda.
       startas för hand). `npm run fetch-data` är bara reserv, se Datapipeline.
       Verifiera efteråt att de nya värdena syns i appen/listan.
 - [ ] **Rita in uteserveringar i OSM** (`leisure=outdoor_seating`). Det är
-      den säkraste vägen till rätt sol/skugga: bara 18 av 1115 ställen har
+      den säkraste vägen till rätt sol/skugga: bara 18 av 1116 ställen har
       en inritad yta, resten gissas (se Datapipeline). Samla även in
       "Stämmer det?"-svar (`/votes`).
-- [ ] **Lägg till saknade ställen i OSM** (inte blockerande). 130 ställen
+- [ ] **Lägg till saknade ställen i OSM** (inte blockerande). 131 ställen
       kommer bara ur Malmö stads register och har ungefärlig position. De
       blir vanliga ställen vid nästa datasynk när de lagts in i OSM.
 - [ ] **Testa på riktig telefon och i Safari/Firefox.** Inget är testat där.
@@ -139,7 +139,7 @@ npm run build-app-data
 Sittplatsen (`seat-position.js`): `yta` (inritad `leisure=outdoor_seating`),
 `ute` (punkten ligger redan utomhus), `fasad` (3 m framför fasaden mot
 gatan, adressgatan först), `osaker`. Det egna huset räknas som alla andra.
-Senaste körningen: 1115 ställen — yta 18, ute 38, fasad 863, osäker 196.
+Senaste körningen: 1116 ställen — yta 18, ute 38, fasad 863, osäker 197.
 
 Kartans skuggor räknar med husets höjd minus 1 m (gästen sitter), samma som
 `horizon.js`. Ändras det ena måste det andra ändras, annars säger kartan och
