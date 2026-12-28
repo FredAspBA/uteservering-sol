@@ -41,7 +41,10 @@ Prioriterat överst. Bocka av / ta bort rader när de är gjorda.
       tidigare pga testbrowser-begränsning. Framtida implementering: flytta
       terrass-loop + spatial index till worker, huvudtråd blir responsive.
       Skulle ta bort kall-laddningsfrysningen helt (~8.6s → ~5-6s). Arbetsomfattning:
-      refaktor shadow.js arkitektur + Turf.js-serialisering (~2-3 h).
+      refaktor shadow.js arkitektur (~2-3 h). Turf.js-serialiseringen som
+      tidigare stod som hinder är borta: shadow.js är turf-fri sedan
+      2026-12-28, så workern behöver inget CDN-beroende och SRI-beslutet
+      står kvar orört.
 - [ ] **Löpande:** verifiera att "Dölj i appen" / "Uteservering: Nej" fortsatt
       döljer rätt ställen när listan växer, och håll `data/geocode-cache.json`
       med (ny geokodning sker bara för nya dubblettfilialer).
@@ -219,7 +222,8 @@ hot-path. Nuvarande läge: kall laddning ~8,6 s, omberäkning (tidsreglage)
 - Spatialt rutnätsindex, cellstorlek `GRID_CELL_DEG = 0.001` (~100 m). Större
   celler = fler kandidatbyggnader per stråle = mycket långsammare.
 - Byggnader bufras i fetch-scriptet, inte i browsern.
-- Billig cirkel-mot-strålsegment-förfiltrering före dyra `turf.lineIntersect`.
+- Billig cirkel-mot-strålsegment-förfiltrering före den dyrare kant-för-kant-
+  skärningsberäkningen.
 - `src/app.js` kör omberäkning i CHUNK_SIZE-bitar med `await` mellan, så
   huvudtråden inte fryser.
 - Ingen Web Worker än. En spike 2026-08-15 visade att det går i en vanlig
@@ -264,8 +268,9 @@ en vän. Kryssläget synkas live via Firebase `/tagging`.
 
 - **XSS:** all OSM-data (namn, byggnadsnamn) escapas / sätts via textContent
   före DOM-inmatning. Aldrig innerHTML med data.
-- **SRI:** CDN-scripten (SunCalc/Turf) är versionslåsta med
-  integrity-hashar.
+- **SRI:** CDN-scriptet (SunCalc) är versionslåst med integrity-hash. Turf.js
+  laddas inte längre alls — `src/shadow.js` och `src/dataLoad.js` är turf-fria
+  sedan 2026-12-28, så appen har ett tredjepartsskript mindre på kritiska vägen.
 - **Firebase `/votes`:** append-only, ej läsbar, strikt validerad.
 - **Firebase `/tagging`:** avsiktligt öppen (länkdelning utan konto), men
   hela noden saknar `.write` (går ej att radera i en begäran), varje

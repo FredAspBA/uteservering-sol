@@ -48,14 +48,77 @@ export async function loadData() {
   return { terraces, buildings };
 }
 
+/**
+ * Reducerar en feature till en representativ Point.
+ *
+ * Gick tidigare via turf.point()/turf.centroid(). De två anropen var det
+ * sista som fanns kvar av turf i browsern efter att src/shadow.js blev
+ * turf-fri — och eftersom turf laddades som ett eget CDN-skript (~en halv
+ * megabyte, se index.html:s historik) var det värt att bli av med dem för
+ * att kunna ta bort skriptet helt.
+ *
+ * Point-grenen är en ren objektliteral: turf.point() gör inget mer än så.
+ *
+ * Centroid-grenen replikerar turf.centroid()s definition exakt — medelvärdet
+ * av SAMTLIGA hörn, inte areacentroiden (det är turf.center()) — inklusive
+ * att varje rings avslutande duplicerade punkt hoppas över, vilket turf gör
+ * via coordEach(..., excludeWrapCoord = true). Grenen är idag död i
+ * browsern: både terraces.geojson och unverified-venues.geojson innehåller
+ * uteslutande Point (verifierat 2026-12-28, 943 + 257 features). Den finns
+ * kvar för att osmium-vägen i princip kan leverera polygongeometri för en
+ * way-taggad verksamhet — se reduceToRepresentativePoint() i
+ * scripts/fetch-data-geofabrik.js, som medvetet duplicerar den här logiken.
+ */
 function toRepresentativePoint(feature) {
-  if (!feature.geometry) return null;
-  if (feature.geometry.type === "Point") {
-    return turf.point(feature.geometry.coordinates, feature.properties);
+  const geometry = feature.geometry;
+  if (!geometry) return null;
+
+  if (geometry.type === "Point") {
+    return {
+      type: "Feature",
+      geometry: { type: "Point", coordinates: geometry.coordinates },
+      properties: feature.properties,
+    };
   }
-  try {
-    return turf.centroid(feature, { properties: feature.properties });
-  } catch {
-    return null;
+
+  let sumX = 0;
+  let sumY = 0;
+  let count = 0;
+  const addRing = (ring, excludeWrap) => {
+    // Sista punkten i en polygonring upprepar den första; turf räknar inte
+    // den två gånger, så det gör inte vi heller.
+    const end = excludeWrap && ring.length > 1 ? ring.length - 1 : ring.length;
+    for (let i = 0; i < end; i++) {
+      sumX += ring[i][0];
+      sumY += ring[i][1];
+      count++;
+    }
+  };
+
+  switch (geometry.type) {
+    case "LineString":
+    case "MultiPoint":
+      addRing(geometry.coordinates, false);
+      break;
+    case "Polygon":
+    case "MultiLineString":
+      for (const ring of geometry.coordinates) {
+        addRing(ring, geometry.type === "Polygon");
+      }
+      break;
+    case "MultiPolygon":
+      for (const polygon of geometry.coordinates) {
+        for (const ring of polygon) addRing(ring, true);
+      }
+      break;
+    default:
+      return null;
   }
+
+  if (count === 0) return null;
+  return {
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [sumX / count, sumY / count] },
+    properties: feature.properties,
+  };
 }
