@@ -43,7 +43,7 @@ Prioriterat överst. Bocka av / ta bort rader när de är gjorda.
       delen redan tagen. De ~8,6 s som stod här hade ingen dokumenterad
       mätmetod; profilering 2026-12-27 gav hela beräkningskedjan till ~288 ms,
       och efter nyttolastfixen, turf-borttagningen och chunkningen är
-      huvudtrådens längsta obrutna bit **2,6 ms**. En worker skulle flytta
+      huvudtrådens längsta obrutna bit **3,0 ms**. En worker skulle flytta
       ~60 ms totalt, mot en ny workerfil, omskriven `dataLoad.js` och
       async-rippel genom `computeOne`/`computeTimeline`. Bygg den bara om en
       riktig mätning på en riktig telefon visar att det behövs. Uppmätt i
