@@ -13,7 +13,7 @@ import { decodeHorizon } from "./horizon.js";
  *   facing?: number, street?: string, address?: string,
  *   alcohol?: "yes"|"no", alcoholSource?: "osm"|"register",
  *   outdoorSource?: "osm"|"register"|"lista",
- *   hours?: number[][][], website?: string, trees?: number, unverified?: boolean,
+ *   hours?: number[][][], website?: string, trees?: number, roof?: boolean, unverified?: boolean,
  *   horizon: Uint8Array,
  * }} Venue
  */
