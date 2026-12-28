@@ -352,6 +352,24 @@
     },
     {
       "type": "Feature",
+      "id": "malmo-register/92",
+      "properties": {
+        "name": "Big Bowl Restaurang",
+        "alcohol": "yes",
+        "verified": false,
+        "registerId": "92",
+        "registerAddress": "Östra Förstadsgatan  32"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          13.0234053,
+          55.6058918
+        ]
+      }
+    },
+    {
+      "type": "Feature",
       "id": "malmo-register/103",
       "properties": {
         "name": "Bloom in the Park",
