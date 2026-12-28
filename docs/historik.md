@@ -123,3 +123,12 @@ Klart arbete, flyttat ordagrant ur `CLAUDE.md`. Gäller inte som instruktioner.
       korrekt `"none"` för den inaktiva canvasen/kontrollraden i alla
       fall, och hero-boxens höjd är en enkel 220–282px istället för
       dubblerad.
+- [x] **Zoom på pekskärm i kartvyn — klart 2026-12-28.** Kartan gick bara
+      att zooma med mushjul. Ett nyp zoomade inte utan kastade dessutom
+      kartan i sidled (~1 km), eftersom båda fingrarna styrde samma
+      panorering. Nu: nyp med två fingrar (punkten mellan fingrarna ligger
+      kvar under dem), plus-/minusknappar på 44×44 px som också nås med
+      tangentbord, och ny hjälptext under kartan. Samma gränser som förut,
+      200–6000 m. Provat i Chrome med touch via webbläsarens egen inmatning
+      vid 375 px och med mus och tangentbord vid 1280 px. Inte provat på en
+      fysisk telefon.
