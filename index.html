@@ -2,14 +2,14 @@
 <html lang="sv">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Uteservering i solen – Malmö</title>
-  <meta name="description" content="Se vilka uteserveringar i Malmö som har sol just nu, med hänsyn till skuggor från byggnader." />
+  <meta name="description" content="Se vilka uteserveringar i Malmö som har sol just nu och hur länge den stannar, med hänsyn till skuggor från byggnaderna runt omkring." />
   <meta name="theme-color" content="#141412" />
 
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Var skiner solen just nu i Malmö?" />
-  <meta property="og:description" content="Se vilka uteserveringar i Malmö som har sol just nu, med hänsyn till skuggor från byggnader." />
+  <meta property="og:description" content="Se vilka uteserveringar i Malmö som har sol just nu och hur länge den stannar." />
   <meta property="og:image" content="https://fredaspba.github.io/uteservering-sol/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -19,177 +19,121 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="fonts.css" />
   <link rel="stylesheet" href="style.css" />
+  <link rel="preload" href="data/app/venues.json" as="fetch" crossorigin />
 </head>
 <body>
-  <!--
-    THESIS: Malmös byggnader som *agent* — stadsgeometrin skapar skuggan,
-    inte en gissning. Kartan blir ett planritningsverktyg, inte ett
-    väderorakel. Refuses the "pins on a friendly map" default.
-    OWN-WORLD: Svart koordinatpapper + guld sol + ljusgrå byggnadslinjer.
-    IBM Plex Sans/Mono, kartografiskt rutnät, isometriska byggnadsblock.
-    STORY: Besökaren ser exakt VILKEN byggnad som skuggar VILKEN
-    uteservering just nu, inte bara ett rött/grönt betyg.
-    FIRST VIEWPORT: guld-på-svart header -> dag-stegrare + solens-väg-slider
-    -> isometrisk skuggkarta för det fokuserade resultatet -> sök/filter
-    som kartografiska taggar -> resultatlista av building-cards, varje kort
-    med Solhöjd (beräknad, inte gissad).
-    FORM: pinned by user 2026-08-15 via /shape (4-option round, se
-    uteservering-sol-redesign.md); no seed key this session — the
-    direction was already chosen before this build, not rolled here.
-    Code-led build, no comp.
-    FINISH: unreviewed and undocumented is unfinished; this build ends
-    with the finish review, the verdict, and DESIGN.md.
-  -->
   <header id="app-header">
-    <p class="wordmark">☀️ Malmö Solar Grid</p>
+    <p class="wordmark"><span data-icon="sun"></span> Malmö Solar Grid</p>
     <h1>Var skiner solen just nu?</h1>
-    <p class="subtitle">
-      Solens vinkel skiftar med tid på dygnet och årstid — och byggnaderna runt varje
-      uteservering avgör om den faktiskt når fram. Välj tid och se vem som får sol.
-    </p>
   </header>
 
-  <div id="controls">
-    <div>
-      <span class="control-label">Datum</span>
-      <div class="date-stepper">
-        <button type="button" id="date-prev" class="date-step-button" aria-label="Föregående dag">◀</button>
-        <input type="date" id="date-input" />
-        <button type="button" id="date-next" class="date-step-button" aria-label="Nästa dag">▶</button>
-      </div>
+  <!-- Tiden ligger kvar överst när man skrollar: den styr både kartan och listan. -->
+  <section id="time-panel" aria-label="Datum och tid">
+    <div class="date-stepper">
+      <button type="button" id="date-prev" class="icon-button" aria-label="Föregående dag"><span data-icon="prev"></span></button>
+      <input type="date" id="date-input" min="2000-01-01" max="2099-12-31" aria-label="Datum" />
+      <button type="button" id="date-next" class="icon-button" aria-label="Nästa dag"><span data-icon="next"></span></button>
     </div>
-    <div class="time-field">
-      <span class="control-label">Tid — solens väg över dagen</span>
-      <div class="sun-path" aria-hidden="true">
-        <svg class="sun-path-track" viewBox="0 0 200 30" width="200" height="30">
-          <path d="M4 26 Q100 -8 196 26" />
-        </svg>
-        <div class="sun-path-marker"></div>
-      </div>
-      <input type="range" id="time-slider" min="0" max="1439" step="5" />
-      <span id="time-display">--:--</span>
+    <output id="time-display" for="time-slider">--:--</output>
+    <button type="button" id="now-button" aria-pressed="true">Nu</button>
+    <div class="day-curve">
+      <svg id="curve" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <input type="range" id="time-slider" step="5" aria-label="Tid på dagen" />
+      <div class="curve-scale" aria-hidden="true"><span id="scale-from"></span><span id="scale-key"></span><span id="scale-to"></span></div>
     </div>
-    <button id="now-button">Nu</button>
-  </div>
+  </section>
 
-  <div id="search-row">
-    <label class="search-label">
-      <span class="control-label">Sök</span>
-      <input type="search" id="search-input" placeholder="t.ex. Spoonery, Pickwick…" list="terrace-names" autocomplete="off" />
-      <datalist id="terrace-names"></datalist>
-    </label>
-    <label class="alcohol-filter-field" title="Visa bara ställen med känd alkoholservering">
-      <input type="checkbox" id="alcohol-filter" />
-      🍷 Endast alkohol
-    </label>
-    <label class="favorites-filter-field" title="Visa bara mina favoritställen">
-      <input type="checkbox" id="favorites-filter" />
-      ⭐ Endast favoriter
-    </label>
-    <button type="button" id="near-me-button">📍 Sol nära mig</button>
-    <button type="button" id="near-me-alcohol-button">🍷 Sol &amp; alkohol nära mig</button>
-    <span id="search-status"></span>
-  </div>
+  <p id="status-line" role="status">Hämtar uteserveringarna …</p>
 
-  <section id="iso-hero" aria-label="Skuggkarta för valt resultat">
-    <div class="iso-hero-head">
-      <p class="iso-hero-focus" id="iso-hero-focus">Väljer en uteservering …</p>
-      <p class="iso-hero-meta" id="iso-hero-meta"></p>
-    </div>
-    <div class="hero-view-toggle" role="group" aria-label="Visningsläge">
-      <button type="button" id="hero-view-buildings-button" class="hero-view-toggle-button" aria-pressed="true">Byggnader</button>
-      <button type="button" id="hero-view-map-button" class="hero-view-toggle-button" aria-pressed="false">Karta</button>
-    </div>
-    <div class="iso-hero-canvas-wrap">
-      <canvas id="iso-canvas"></canvas>
-      <canvas id="map-canvas" hidden></canvas>
-      <div id="map-controls" class="map-controls" hidden></div>
-    </div>
-    <p class="iso-hero-caption" id="iso-hero-caption">
-      Byggnader inom 200 m runt det fokuserade resultatet, i verklig höjd. Dra i tidsreglaget — skuggorna räknas om i realtid, med samma metod som betyget nedan.
+  <main>
+    <section id="hero" aria-label="Karta">
+      <div class="hero-canvas-wrap">
+        <canvas id="map-canvas" tabindex="0" role="application" aria-label="Karta över uteserveringarna. Samma ställen finns i listan."></canvas>
+        <canvas id="iso-canvas" tabindex="0" role="application" aria-label="Husen runt stället och skuggorna. Vrid med vänster- och högerpil." hidden></canvas>
+        <div class="hero-tabs" role="group" aria-label="Vy">
+          <button type="button" id="view-map" aria-pressed="true"><span data-icon="map"></span> Karta</button>
+          <button type="button" id="view-iso" aria-pressed="false"><span data-icon="cube"></span> Skuggvy</button>
+        </div>
+        <div id="map-controls">
+          <button type="button" id="zoom-in" class="icon-button" aria-label="Zooma in"><span data-icon="plus"></span></button>
+          <button type="button" id="zoom-out" class="icon-button" aria-label="Zooma ut"><span data-icon="minus"></span></button>
+          <button type="button" id="locate" class="icon-button" aria-label="Visa var jag är"><span data-icon="locate"></span></button>
+        </div>
+      </div>
+      <button type="button" id="hero-caption" hidden></button>
+      <ul id="legend" aria-label="Teckenförklaring">
+        <li><span class="dot sun"></span> Sol</li>
+        <li><span class="dot shade"></span> Skugga</li>
+        <li><span class="dot sun hollow"></span> Inte bekräftad uteservering</li>
+      </ul>
+    </section>
+
+    <section id="results" aria-label="Uteserveringar">
+      <div id="filters">
+        <label class="search">
+          <span data-icon="search"></span>
+          <input type="search" id="search-input" placeholder="Sök ställe eller gata" aria-label="Sök ställe eller gata" autocomplete="off" enterkeyhint="search" />
+        </label>
+        <div class="chips" role="group" aria-label="Filter">
+          <button type="button" class="chip" id="near-me" aria-pressed="false"><span data-icon="locate"></span> Nära mig</button>
+          <button type="button" class="chip" data-filter="sun" aria-pressed="false"><span data-icon="sun"></span> Sol nu</button>
+          <button type="button" class="chip" data-filter="open" aria-pressed="false"><span data-icon="clock"></span> Öppet</button>
+          <button type="button" class="chip" data-filter="confirmed" aria-pressed="false"><span data-icon="check"></span> Bekräftad uteservering</button>
+          <button type="button" class="chip" data-filter="alcohol" aria-pressed="false"><span data-icon="glass"></span> Alkohol</button>
+          <button type="button" class="chip" data-filter="favorites" aria-pressed="false"><span data-icon="star"></span> Favoriter</button>
+        </div>
+        <div class="results-head">
+          <p id="result-count"></p>
+          <label class="sort">Sortera
+            <select id="sort">
+              <option value="best">Bäst just nu</option>
+              <option value="longest">Mest sol kvar</option>
+              <option value="nearest">Närmast</option>
+              <option value="name">Namn</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <p id="message" role="status" hidden></p>
+      <ul id="results-list"></ul>
+      <button type="button" id="load-more" hidden></button>
+    </section>
+  </main>
+
+  <footer>
+    <details id="how">
+      <summary>Så räknas solen fram</summary>
+      <p>
+        För varje ställe räknas det ut hur högt husen runt omkring når på himlen, åt alla håll. Står solen högre än
+        husen i sin riktning är det sol. Det egna huset räknas också med: en uteservering på norrsidan får ingen
+        middagssol.
+      </p>
+      <p>
+        <strong>Det som är osäkert:</strong> få uteserveringar är inritade på kartan. Annars antar appen att man sitter
+        tre meter framför fasaden mot gatan. Fyra av fem hus saknar uppmätt höjd, och då uppskattas den från hustypen
+        och grannhusen. Träd och parasoller räknas inte, och inte moln heller. Molnprognosen visas för sig.
+      </p>
+      <p>
+        <strong>Hjälp till:</strong> öppna ett ställe när du är där och svara om det stämmer. Du kan också rita in
+        uteserveringen i OpenStreetMap. Då används det riktiga läget från nästa månadsuppdatering.
+      </p>
+      <p class="vote-log">
+        <span id="vote-count"></span>
+        <button type="button" id="export-votes" class="link-button">Exportera mina svar (JSON)</button>
+        <button type="button" id="clear-votes" class="link-button">Rensa mina svar</button>
+      </p>
+    </details>
+    <p id="data-credits">
+      Kartdata: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap-bidragsgivare</a>.
+      Serveringstillstånd: <a href="https://restaurang.malmo.se/AlktWebbforms/Restaurants" target="_blank" rel="noopener noreferrer">Malmö stad</a>.
+      Träd: <a href="https://opendata.malmo.se/" target="_blank" rel="noopener noreferrer">Malmö stads öppna data</a>.
+      Molnprognos: <a href="https://www.smhi.se/data/oppna-data" target="_blank" rel="noopener noreferrer">SMHI</a> (CC BY 4.0).
     </p>
-  </section>
-
-  <div id="legend">
-    <div class="chip">
-      <svg class="status-icon icon-sun" viewBox="0 0 16 16" aria-hidden="true">
-        <circle cx="8" cy="8" r="3.2" fill="currentColor" />
-        <g stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
-          <line x1="8" y1="1" x2="8" y2="2.6" />
-          <line x1="8" y1="13.4" x2="8" y2="15" />
-          <line x1="1" y1="8" x2="2.6" y2="8" />
-          <line x1="13.4" y1="8" x2="15" y2="8" />
-          <line x1="2.9" y1="2.9" x2="4" y2="4" />
-          <line x1="12" y1="12" x2="13.1" y2="13.1" />
-          <line x1="13.1" y1="2.9" x2="12" y2="4" />
-          <line x1="4" y1="12" x2="2.9" y2="13.1" />
-        </g>
-      </svg>
-      Sol
-    </div>
-    <div class="chip">
-      <svg class="status-icon icon-leaf" viewBox="0 0 16 16" aria-hidden="true">
-        <path d="M2 13 C2 6 7 2 14 2 C14 9 10 13 3.5 13 Z" fill="currentColor" />
-        <path d="M3 12.5 C6 9 9 6 13 2.5" stroke="var(--color-surface)" stroke-width="0.9" fill="none" stroke-linecap="round" />
-      </svg>
-      Skugga
-    </div>
-    <div class="chip">
-      <svg class="status-icon icon-moon" viewBox="0 0 16 16" aria-hidden="true">
-        <circle cx="8" cy="8" r="6" fill="currentColor" />
-        <circle cx="11" cy="6" r="5" fill="var(--color-bg)" />
-      </svg>
-      Mörkt
-    </div>
-    <div class="chip">
-      <svg class="status-icon icon-alert" viewBox="0 0 16 16" aria-hidden="true">
-        <path d="M8 1.5 L15 14.5 L1 14.5 Z" fill="currentColor" />
-        <rect x="7.35" y="6" width="1.3" height="4.2" rx="0.6" fill="var(--color-surface)" />
-        <circle cx="8" cy="12" r="0.9" fill="var(--color-surface)" />
-      </svg>
-      Osäker data
-    </div>
-    <div class="chip"><span class="ring ring-up"></span> Du sa 👍 nu</div>
-    <div class="chip"><span class="ring ring-down"></span> Du sa 👎 nu</div>
-  </div>
-
-  <section id="results" aria-label="Uteserveringar">
-    <div class="results-head">
-      <p id="status-line"></p>
-    </div>
-    <div id="results-list"></div>
-    <button type="button" id="load-more-button" hidden></button>
-  </section>
-
-  <p class="vote-explainer">
-    👍/👎 på ett kort betyder "stämmer sol/skugga-bedömningen med
-    verkligheten just nu?". Varje svar loggas ihop med exakt tid och vad
-    beräkningen visade, så att vi i efterhand kan se mönster i var den
-    träffar fel och göra den bättre — ju fler som svarar, desto mer
-    tillförlitlig blir den över tid.
-  </p>
-
-  <footer id="vote-footer">
-    <span id="vote-count"></span>
-    <div class="vote-footer-actions">
-      <button type="button" id="export-votes-button" class="link-button">Exportera bedömningar (JSON)</button>
-      <button type="button" id="clear-votes-button" class="link-button link-button-danger">Rensa mina bedömningar</button>
-    </div>
   </footer>
-  <p id="data-credits">
-    Kartdata: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap-bidragsgivare</a>.
-    Molnprognos: <a href="https://www.smhi.se/data/oppna-data" target="_blank" rel="noopener noreferrer">SMHI</a> (CC BY 4.0).
-  </p>
 
-  <script
-    src="https://cdn.jsdelivr.net/npm/suncalc@1.9.0/suncalc.js"
-    integrity="sha384-oiKvfHOCwLd5BVeyS4Zc1WW9KNRFXyXCkijYVrNbvw6BzoPFC+HiHzZi8FlRAvQ3"
-    crossorigin="anonymous"
-  ></script>
+  <noscript><p class="noscript">Appen behöver JavaScript för att räkna ut var solen når fram.</p></noscript>
   <script type="module" src="src/app.js"></script>
 </body>
 </html>

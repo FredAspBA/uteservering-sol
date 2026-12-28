@@ -25,8 +25,8 @@ let forecastPromise = null;
  * end), so there's no need to refetch as the user moves the time slider
  * or changes date; findClosestForecast() below just looks up the nearest
  * already-fetched timestep. Never throws: a failed/slow fetch degrades to
- * "no cloud badge shown", the same "optional, app works without it"
- * pattern as fetchExcludedKeys() in cloudVotes.js.
+ * no clouds shown, the same "optional, app works without it" pattern as
+ * fetchTagging() in cloud.js.
  *
  * @returns {Promise<Array<{time: string, cloudAreaFraction: number}>|null>}
  */

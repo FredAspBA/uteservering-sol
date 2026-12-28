@@ -25,6 +25,7 @@ const DRIFT_THRESHOLD = 0.2; // ±20%, per the plan
 const CHECKS = [
   ["data/terraces.geojson", "data/terraces.geojson.new", "terrasser"],
   ["data/buildings.geojson", "data/buildings.geojson.new", "byggnader"],
+  ["data/basemap.geojson", "data/basemap.geojson.new", "kartunderlag"],
 ];
 
 async function featureCount(path) {
@@ -40,8 +41,18 @@ async function main() {
   let failed = false;
 
   for (const [oldPath, newPath, label] of CHECKS) {
-    const oldCount = await featureCount(oldPath);
     const newCount = await featureCount(newPath);
+    // Första körningen efter att ett nytt lager införts har inget att jämföra
+    // med. Kräv då bara att det inte är tomt.
+    const oldCount = await featureCount(oldPath).catch((err) => {
+      if (err.code === "ENOENT") return null;
+      throw err;
+    });
+    if (oldCount === null) {
+      console.log(`${label}: ny fil, ${newCount} st ${newCount > 0 ? "OK" : "TOM"}`);
+      if (newCount === 0) failed = true;
+      continue;
+    }
     const relativeChange = oldCount === 0 ? Infinity : (newCount - oldCount) / oldCount;
     const pct = (relativeChange * 100).toFixed(1);
     const withinBounds = Math.abs(relativeChange) <= DRIFT_THRESHOLD;
@@ -67,7 +78,7 @@ async function main() {
     process.exit(1);
   }
 
-  console.log("\nBåda filerna inom ±20% — OK att gå vidare.");
+  console.log("\nAlla filer inom ±20% — OK att gå vidare.");
 }
 
 main().catch((err) => {
