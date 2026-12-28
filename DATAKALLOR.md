@@ -11,12 +11,14 @@ avsnittet närmast nedan. Flera rader längre ner är rättade i samma veva.
 
 **Slutsats: behåll OSM som stomme och komplettera.** Ingen annan källa har
 både ställen, taggen `outdoor_seating`, byggnader och en licens som tillåter
-att datan lagras i repot. Två kompletteringar är värda att bygga: Malmö stads
-trädkronor, och Overtures positioner för de registerställen som ligger
-tydligt fel.
+att datan lagras i repot. Två kompletteringar är värda besväret: Malmö stads
+trädkronor (byggt samma dag, fas 8 i `PLAN-datakvalitet.md`), och Overtures
+positioner för de registerställen som ligger tydligt fel (inte byggt).
 
 Allt som står som "mätt" är kört mot riktiga filer 2026-12-28 i appens bbox
-(`55.558,12.895,55.615,13.035`). Skripten var engångskod och är inte sparade.
+(`55.558,12.895,55.615,13.035`), **före omskrivningen av appen samma dag**. Då
+fanns 943 OSM-ställen och 257 registerställen; nu är det 1116 ställen, 131 bara
+ur registret, i ett större område. Skripten var engångskod och är inte sparade.
 
 | Källa | Kan ersätta | Fördelar | Nackdelar | Bedömning |
 |---|---|---|---|---|
@@ -153,7 +155,8 @@ undersökt 2026-12-28, allt nedan är CC0):
 - **Byggnader (primärkartan):** ytor med typ och status, inga höjder. Ger
   inget utöver OSM.
 - **Trädkrontäckning 2024:** all grönska över 2 m ur laserdata, även på privat
-  mark, 276 MB. Inte använd, men kan ge träden på innergårdar.
+  mark, 276 MB. **Används** för träd som inventeringen saknar eller inte har
+  mätt. Hämtas av `scripts/fetch-tree-canopy.js`.
 
 ## Solposition
 
@@ -205,14 +208,14 @@ Alternativ som finns:
 
 Kända blinda fläckar i vår metod, oavsett datakälla:
 
-1. **Träd saknas helt.** Stort för uteserveringar — halva Malmös terrasser
+1. **Träd saknades helt** när detta skrevs. Stort för uteserveringar — halva Malmös terrasser
    står under en lönn i juli. LiDAR fångar trädkronor; `natural=tree` i
    OSM är glest. **Mätt 2026-08-11** (`PLAN-datakvalitet.md` fas 6): bara
    1,2 % av terrasserna har ett OSM-taggat träd inom verkligt
    skuggavstånd (8 m) — inte att detta blinda fält är litet i
    verkligheten, bara att vår enda gratiskälla för trädpositioner (OSM)
    är för gles för att bygga på. NO-GO att åtgärda med OSM-data.
-   **Omprövat 2026-12-28:** stadens egna träd används nu, se fas 8 i
+   **Omprövat 2026-12-28:** stadens träd och laserkronor används nu, se fas 8 i
    `PLAN-datakvalitet.md`.
 2. **Terrass = punkt, inte yta.** (Inritade ytor och fasadpunkter samplas nu
    med flera punkter, se `scripts/lib/venue-horizon.js`.) En stråle från en koordinat; halva

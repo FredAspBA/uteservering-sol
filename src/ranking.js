@@ -8,6 +8,8 @@
  *   distance: number|null,
  *   favorite: boolean,
  *   leafShade: number,   // procent av solen bakom träd, 0 när träden är kala
+ *   leaves: number[][],  // när löv troligen skymmer solen, [från, till]
+ *   leafUntil: number|null, // skymmer löv den troligen vid den valda tiden? Till när
  *   search: string,
  * }} Entry
  */
@@ -45,12 +47,14 @@ function statusRank({ moment }) {
 
 const unplaced = ({ venue }) => (venue.source === "osaker" || venue.roof ? 1 : 0);
 
-/** Står det träd i vägen för det mesta av solen? */
+/** Står det träd i vägen för det mesta av solen under dagen? */
 export const isLeafy = (e) => e.leafShade >= 50;
+
+const leafDoubt = (e) => (isLeafy(e) || e.leafUntil !== null ? 1 : 0);
 
 /** Hur säkert är det att man faktiskt kan sätta sig där, i den solen? Lägre är bättre. */
 function doubt(e) {
-  return (e.open?.open === false ? 2 : 0) + (e.venue.outdoorSource ? 0 : 1) + unplaced(e) + (isLeafy(e) ? 1 : 0);
+  return (e.open?.open === false ? 2 : 0) + (e.venue.outdoorSource ? 0 : 1) + unplaced(e) + leafDoubt(e);
 }
 
 /** Soltiden kan vara fel: läget är osäkert, eller så står det träd i vägen. */

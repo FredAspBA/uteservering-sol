@@ -50,8 +50,8 @@ hur länge solen stannar. Var gästerna sitter är oftast en uppskattning.
 - Täcker centrala Malmö + Västra hamnen, Kirseberg, Limhamn, Slottsstaden, Fridhem, Erikslust,
   Fågelbacken, Nobel, Dalaplan — 1116 ställen.
 - Sol/skugga ur en förberäknad horisontprofil per ställe (hus inom 2 km,
-  även det egna). Träd ger en varning men ändrar inte soltiderna. Markiser,
-  parasoller och markhöjd räknas inte.
+  även det egna). Träd ger en varning, ibland med ungefärliga klockslag,
+  men ändrar inte soltiderna. Markiser, parasoller och markhöjd räknas inte.
 - Byggnadshöjd är för ~80 % en uppskattning (typmedian → grannskapsmedian →
   15 m). Overture/LiDAR utvärderade och avfärdade (NO-GO).
 - Molnprognos från SMHI inom prognosfönstret: i statusraden, ovanpå

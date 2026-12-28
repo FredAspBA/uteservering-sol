@@ -30,11 +30,11 @@ function hoursText({ open, venue }) {
   return open.opens !== undefined ? `Stängt, öppnar ${hhmm(open.opens)}` : "Stängt";
 }
 
-/** Dagens soltider som en rad: guld där det är sol. */
-function stripGradient(intervals, range) {
+/** Tiderna som en färgad rad. */
+function stripGradient(intervals, range, color) {
   const span = range.to - range.from;
   const at = (m) => `${(((Math.min(range.to, Math.max(range.from, m)) - range.from) / span) * 100).toFixed(1)}%`;
-  const stops = intervals.flatMap(([a, b]) => [`transparent ${at(a)}`, `var(--color-sun) ${at(a)}`, `var(--color-sun) ${at(b)}`, `transparent ${at(b)}`]);
+  const stops = intervals.flatMap(([a, b]) => [`transparent ${at(a)}`, `${color} ${at(a)}`, `${color} ${at(b)}`, `transparent ${at(b)}`]);
   return stops.length ? `linear-gradient(to right, ${stops.join(", ")})` : "none";
 }
 
@@ -82,13 +82,17 @@ export function createCard(entry, ctx) {
         entry.open?.open === false && "stängt",
         !venue.outdoorSource && "uteservering ej bekräftad",
         venue.source === "osaker" && "osäkert läge",
-        isLeafy(entry) && "mycket lövskugga",
+        entry.leafUntil !== null ? `trolig lövskugga till ${hhmm(entry.leafUntil)}` : isLeafy(entry) && "mycket lövskugga",
       ]
         .filter(Boolean)
         .join(" · ")
     );
     if (day !== shownDay) {
-      strip.style.backgroundImage = stripGradient(entry.intervals, range);
+      // Guld där det är sol, dämpat guld där löv troligen skymmer den.
+      strip.style.backgroundImage = [
+        stripGradient(entry.leaves, range, "var(--color-sun-leafy)"),
+        stripGradient(entry.intervals, range, "var(--color-sun)"),
+      ].join(", ");
       shownDay = day;
     }
     const pos = (minutes - range.from) / (range.to - range.from);
@@ -120,11 +124,20 @@ function positionText({ source, facing, street }) {
 function reason({ entry, sun, blocker }) {
   const height = `Solen står ${sun.altitudeDeg.toFixed(0)}° högt i ${compass(sun.bearingDeg)}`;
   if (entry.moment.status === "night") return "Solen är under horisonten.";
-  if (entry.moment.status === "sun") return `${height} och inget hus når över den.`;
+  if (entry.moment.status === "sun") return `${height} och inget hus når över den${entry.leafUntil !== null ? ", men löv skymmer den troligen" : ""}.`;
   if (!blocker) return `${height}, men skyms av hus.`;
   const { building, distance, requiredHeight, own } = blocker;
   const who = own ? "det egna huset" : (building.name ?? (building.street ? `ett hus på ${building.street}` : "ett hus"));
   return `${height} och skyms av ${who}, ${Math.max(1, Math.round(distance))} m bort. Huset är cirka ${Math.round(building.height)} m högt. ${Math.ceil(requiredHeight)} m räcker för att skymma.`;
+}
+
+/** Klockslag när de är säkra nog, annars bara hur mycket det rör sig om. */
+function leafText(entry) {
+  if (!entry.leaves.length && !entry.leafShade) return null;
+  const what = entry.leaves.length
+    ? `Löv skymmer troligen solen ungefär ${entry.leaves.map(interval).join(", ")}.`
+    : `Träd med löv skymmer ${isLeafy(entry) ? "det mesta" : "en del"} av solen här.`;
+  return `${what} Det är inte inräknat i soltiderna.`;
 }
 
 /**
@@ -139,6 +152,7 @@ export function cardDetail({ entry, sun, blocker, clouds, vote, showOnMap, on })
   const link = (href, ...content) => h("a", { href, target: "_blank", rel: "noopener noreferrer" }, ...content);
   const edit = `https://www.openstreetmap.org/edit#map=20/${venue.seat[1]}/${venue.seat[0]}`;
   const hours = hoursText(entry);
+  const leaves = leafText(entry);
 
   return [
     h("p.card-reason", {}, reason({ entry, sun, blocker })),
@@ -154,8 +168,7 @@ export function cardDetail({ entry, sun, blocker, clouds, vote, showOnMap, on })
     ),
     !venue.outdoorSource && fact("warning", "Ingen källa bekräftar att stället har uteservering."),
     venue.roof && fact("warning", "Platsen ligger under ett tak, så solen når kanske inte in."),
-    entry.leafShade > 0 &&
-      fact("warning", `Träd med löv skymmer ${isLeafy(entry) ? "det mesta" : "en del"} av solen här. Det är inte inräknat i soltiderna.`),
+    leaves && fact("warning", leaves),
     h(
       "div.card-actions",
       {},

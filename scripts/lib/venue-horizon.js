@@ -31,6 +31,26 @@ export function seatPoints({ x, y, facingDeg, rings }, grid) {
   return points.length ? points : samplePoints([x, y], facingDeg, near);
 }
 
+/**
+ * Alla platser gästerna rimligen kan sitta på, när läget är gissat: längs
+ * fasaden och olika långt ut från den, eller runt punkten. En inritad yta är
+ * inte gissad, så där gäller ytans egna punkter.
+ */
+export function likelySeats(seat, grid) {
+  const { x, y, facingDeg, rings } = seat;
+  if (rings) return seatPoints(seat, grid);
+  const a = ((facingDeg ?? 0) * Math.PI) / 180;
+  const points = [];
+  for (const along of [-6, 0, 6]) {
+    for (const out of facingDeg == null ? [-6, 0, 6] : [-1, 1.5, 4]) {
+      const px = x + Math.cos(a) * along + Math.sin(a) * out;
+      const py = y - Math.sin(a) * along + Math.cos(a) * out;
+      if (!grid.query(px, py, px, py).some((b) => pointInRings(px, py, b.rings))) points.push([px, py]);
+    }
+  }
+  return points;
+}
+
 /** Den färdiga horisonten för ett ställe: medianen av dess punkter. */
 export function venueHorizon(seat, grid) {
   const { x, y } = seat;

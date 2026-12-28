@@ -2,6 +2,7 @@
 
 import { toMeters } from "./geo.js";
 import { decodeHorizon } from "./horizon.js";
+import { decodeLeaf } from "./leaf.js";
 
 /**
  * @typedef {{
@@ -15,6 +16,7 @@ import { decodeHorizon } from "./horizon.js";
  *   outdoorSource?: "osm"|"register"|"lista",
  *   hours?: number[][][], website?: string, treeShade?: number, roof?: boolean, unverified?: boolean,
  *   horizon: Uint8Array,
+ *   leaf: Uint8Array|null,           // när löv troligen skymmer solen (leaf.js)
  * }} Venue
  */
 
@@ -22,7 +24,7 @@ import { decodeHorizon } from "./horizon.js";
 export function decodeVenues(raw) {
   return raw.venues.map((v) => {
     const [x, y] = toMeters(v.seat[0], v.seat[1]);
-    return { ...v, key: v.id.replace("/", "_"), x, y, horizon: decodeHorizon(v.horizon) };
+    return { ...v, key: v.id.replace("/", "_"), x, y, horizon: decodeHorizon(v.horizon), leaf: v.leaf ? decodeLeaf(v.leaf) : null };
   });
 }
 
