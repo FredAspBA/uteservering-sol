@@ -8,10 +8,9 @@
 import { buildGrid } from "./geo.js";
 import { createSurface, prefersReducedMotion, readTheme, shadowOffset, shadowSlope, solidRings, traceRings, traceShadow } from "./shadowShapes.js";
 
-const START = { x: 1420, y: 1000, radius: 1200 }; // Gamla staden–Möllevången
+const START = { x: 1420, y: 1000, radius: 1000 }; // Gamla staden–Möllevången
 const MIN_RADIUS_M = 60;
 const MAX_RADIUS_M = 9000;
-const FOCUS_RADIUS_M = 400;
 
 // Vid den här skalan (bildpunkter per meter) börjar skuggorna synas.
 const SHADOW_FROM = 0.1;
@@ -40,9 +39,12 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 /**
  * @param {HTMLCanvasElement} canvas
- * @param {{ onSelect?: (id: string | null) => void }} callbacks
+ * @param {{
+ *   onSelect?: (id: string | null) => void,
+ *   onZoom?: (limits: { canZoomIn: boolean, canZoomOut: boolean }) => void,
+ * }} callbacks
  */
-export function createMapView(canvas, { onSelect = () => {} } = {}) {
+export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} } = {}) {
   const theme = readTheme();
   const surface = createSurface(canvas, draw);
   const requestRender = surface.request;
@@ -65,7 +67,9 @@ export function createMapView(canvas, { onSelect = () => {} } = {}) {
 
   function setView(x, y, s) {
     const b = city?.bounds;
-    view.s = clamp(s, scaleFor(MAX_RADIUS_M), scaleFor(MIN_RADIUS_M));
+    const [min, max] = [scaleFor(MAX_RADIUS_M), scaleFor(MIN_RADIUS_M)];
+    view.s = clamp(s, min, max);
+    onZoom({ canZoomIn: view.s < max * 0.999, canZoomOut: view.s > min * 1.001 });
     view.x = b ? clamp(x, b[0], b[2]) : x;
     view.y = b ? clamp(y, b[1], b[3]) : y;
     requestRender();
@@ -96,7 +100,8 @@ export function createMapView(canvas, { onSelect = () => {} } = {}) {
     else whenSized = fn;
   }
 
-  const showPoint = (p, radius) => sized(() => moveTo(p.x, p.y, Math.max(view.s, scaleFor(radius))));
+  /** Flyttar bara mittpunkten. Zoomen är den som användaren har valt. */
+  const showPoint = (p) => sized(() => moveTo(p.x, p.y, motion?.to.s ?? view.s));
 
   function stopMotion() {
     motion = null;
@@ -694,15 +699,15 @@ export function createMapView(canvas, { onSelect = () => {} } = {}) {
       restTimer = setTimeout(requestRender, SUN_REST_MS);
       requestRender();
     },
-    setFocus(id, { pan = false } = {}) {
-      focusId = id;
-      const item = pan && venues.find((v) => v.id === id);
-      if (item) showPoint(item, FOCUS_RADIUS_M);
+    /** @param {{ id: string, x: number, y: number } | null} venue */
+    setFocus(venue, { pan = false } = {}) {
+      focusId = venue?.id ?? null;
+      if (venue && pan) showPoint(venue);
       requestRender();
     },
     setUser(next, { pan = false } = {}) {
       user = next;
-      if (user && pan) showPoint(user, FOCUS_RADIUS_M);
+      if (user && pan) showPoint(user);
       requestRender();
     },
     zoomBy(factor) {

@@ -265,7 +265,7 @@ function toggle(e) {
 
 function focus(e, { pan }) {
   state.focus = e;
-  map.setFocus(e?.venue.id ?? null, { pan });
+  map.setFocus(e?.venue ?? null, { pan });
   if (e && state.view === "iso") iso.setFocus(e.venue, city);
   renderHero();
 }
@@ -568,7 +568,14 @@ function wire() {
 async function init() {
   fillIcons();
   registerServiceWorker();
-  map = createMapView($("map-canvas"), { onSelect: selectOnMap });
+  map = createMapView($("map-canvas"), {
+    onSelect: selectOnMap,
+    // aria-disabled, inte disabled: annars tappar knappen tangentbordsfokus.
+    onZoom({ canZoomIn, canZoomOut }) {
+      $("zoom-in").setAttribute("aria-disabled", String(!canZoomIn));
+      $("zoom-out").setAttribute("aria-disabled", String(!canZoomOut));
+    },
+  });
   iso = createIsoHero($("iso-canvas"));
 
   let venues;
@@ -593,6 +600,11 @@ async function init() {
     expanded: false,
     card: null,
   }));
+
+  // Fälten kan vara ifyllda redan: man hann skriva, eller kom tillbaka hit.
+  state.query = $("search-input").value;
+  if ($("sort").value === "nearest") $("sort").value = "best"; // kräver platsen
+  state.sort = $("sort").value;
 
   const link = readLink();
   const now = malmoTime(new Date());

@@ -102,6 +102,11 @@ a {
   border-radius: var(--radius);
 }
 
+.icon-button[aria-disabled="true"] {
+  color: var(--color-ink-muted);
+  cursor: default;
+}
+
 .link-button {
   min-height: var(--touch);
   padding: 0 0.25rem;

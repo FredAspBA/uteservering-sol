@@ -123,6 +123,27 @@ Klart arbete, flyttat ordagrant ur `CLAUDE.md`. Gäller inte som instruktioner.
       korrekt `"none"` för den inaktiva canvasen/kontrollraden i alla
       fall, och hero-boxens höjd är en enkel 220–282px istället för
       dubblerad.
+- [x] **Zoom på pekskärm i kartvyn — klart 2026-12-28.** Kartan gick bara
+      att zooma med mushjul. Ett nyp zoomade inte utan kastade dessutom
+      kartan i sidled (~1 km), eftersom båda fingrarna styrde samma
+      panorering. Nu: nyp med två fingrar (punkten mellan fingrarna ligger
+      kvar under dem), plus-/minusknappar på 44×44 px som också nås med
+      tangentbord, och ny hjälptext under kartan. Samma gränser som förut,
+      200–6000 m. Provat i Chrome med touch via webbläsarens egen inmatning
+      vid 375 px och med mus och tangentbord vid 1280 px. Inte provat på en
+      fysisk telefon.
+- [x] **Kartvyn behåller zoomen och ritar hela ytan — klart 2026-12-28.**
+      Ett valt ställe (punkt på kartan, kort i listan, sökträff eller
+      "nära mig") satte alltid tillbaka zoomen till 1000 m. Nu flyttas bara
+      mittpunkten, och kartan öppnar fortfarande på 1000 m. Dessutom ritades
+      bara en kvadrat mitt på kartan: 57 % av bredden vid 375 px och 22 % vid
+      1280 px, och punkter utanför den gick inte att trycka på. Nu ritas allt
+      som syns. Tom högerkant på breda skärmar betyder att husdatan slutar
+      där. Den tomma statusraden bredvid "Visa mig" göms. Ritningstid med 4x
+      strypt CPU i standardvyn: 25 → 49 ms vid 375 px, 17 → 54 ms vid
+      1280 px. Fullt utzoomad är den oförändrad. Rättades också: filter
+      följt av zoom innan datan laddats kraschade kartan. Provat i huvudlös
+      Chrome vid 375 px (touch) och 1280 px (mus), inte på en fysisk telefon.
 
 ## 2026-12-28: sol/skugga förberäknad, ny sol-app
 
@@ -136,4 +157,3 @@ Klart arbete, flyttat ordagrant ur `CLAUDE.md`. Gäller inte som instruktioner.
   länk, installerbar app, egna ikoner i stället för emoji (inte i
   `taggning.html`). Skuggvyn var spegelvänd och skrevs om.
 - Tester (`npm test`) och `test.yml`.
-
