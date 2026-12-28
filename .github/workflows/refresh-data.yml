@@ -108,6 +108,14 @@ jobs:
       - name: Rebuild the tagging list
         run: npm run build-tagging-list
 
+      # Allt appen läser räknas fram här: sittplatser, horisonter och karta.
+      # Testerna körs på resultatet, så att en trasig fil aldrig publiceras.
+      - name: Build the app's own data files
+        run: npm run build-app-data
+
+      - name: Run the test suite on the new data
+        run: npm test
+
       - name: Commit and push if anything actually changed
         run: |
           git config user.name "github-actions[bot]"

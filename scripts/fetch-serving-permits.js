@@ -199,6 +199,13 @@ async function main() {
   const registerRows = parseListPage(html);
   console.log(`${registerRows.length} tillståndshavare i registret.`);
 
+  // En underhållssida svarar också 200. Hellre förra månadens register än ett
+  // tomt: då skulle hundratals ställen tyst försvinna ur appen.
+  const previous = JSON.parse(await readFile(join(dataDir, "serving-permits.json"), "utf8").catch(() => "[]"));
+  if (!registerRows.length || registerRows.length < previous.length * 0.8) {
+    throw new Error(`Bara ${registerRows.length} rader mot ${previous.length} förra gången. Skriver inget.`);
+  }
+
   const osmTerraces = await loadOsmTerraces();
   const matched = matchAgainstOsm(registerRows, osmTerraces);
 

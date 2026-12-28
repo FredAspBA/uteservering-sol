@@ -198,11 +198,11 @@ function pushFromWall(px, py, buildings) {
   if (!near) return { x: px, y: py, facingDeg: null };
   const nx = (px - near.x) / near.dist;
   const ny = (py - near.y) / near.dist;
-  return {
-    x: near.x + nx * SEAT_OFFSET_M,
-    y: near.y + ny * SEAT_OFFSET_M,
-    facingDeg: (Math.atan2(nx, ny) * 180) / Math.PI,
-  };
+  const x = near.x + nx * SEAT_OFFSET_M;
+  const y = near.y + ny * SEAT_OFFSET_M;
+  const facingDeg = (Math.atan2(nx, ny) * 180) / Math.PI;
+  // I en smal gränd kan tre meter ut betyda in i huset mittemot.
+  return inAny(x, y, buildings.query(x, y, x, y)) ? { x: px, y: py, facingDeg } : { x, y, facingDeg };
 }
 
 /** Avstånd från en punkt till en yta (0 inuti). */

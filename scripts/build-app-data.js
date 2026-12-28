@@ -15,8 +15,9 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { AZ_FROM, AZ_TO, encodeHorizon } from "../src/horizon.js";
-import { ORIGIN_LAT, ORIGIN_LON, buildGrid, toLonLat } from "../src/geo.js";
+import { ORIGIN_LAT, ORIGIN_LON, buildGrid, pointInRings, toLonLat } from "../src/geo.js";
 import { dataDir, loadCity, loadVenues, readJson } from "./lib/city.js";
+import { namedPlaces } from "./lib/named-places.js";
 import { parseOpeningHours } from "./lib/opening-hours.js";
 import { assignSeatings, seatPosition } from "./lib/seat-position.js";
 import { seaRings } from "./lib/sea.js";
@@ -24,7 +25,7 @@ import { venueHorizon } from "./lib/venue-horizon.js";
 import { VENUE_LABELS } from "../src/labels.js";
 
 const TREE_NEAR_M = 8;
-const WEAK_MATCH_STREET_M = 80;
+const WEAK_MATCH_STREET_M = 250;
 
 const city = await loadCity();
 const allVenues = await loadVenues();
@@ -35,25 +36,18 @@ assignSeatings(city.seatings, allVenues);
 const permits = await readJson("serving-permits.json").catch(() => []);
 const details = new Map((await readJson("serving-permit-details.json").catch(() => [])).map((d) => [d.registerId, d]));
 const permitByOsmId = new Map(permits.filter((p) => p.matchedOsmId).map((p) => [p.matchedOsmId, p]));
-const normStreet = (s) =>
-  (s || "")
-    .toLowerCase()
-    .replace(/\s+\d.*$/, "")
-    .replace(/\s+/g, " ")
-    .trim();
+const distanceToAddress = namedPlaces(city.layers);
 
 /**
  * Registerraden för ett OSM-ställe. En svag matchning (bara namnet stämmer)
- * godtas bara om registrets gata också finns intill, annars kan det vara en
+ * godtas bara om registrets gata, torg eller park också finns i närheten, annars kan det vara en
  * annan krog med samma namn.
  */
 function permitFor(v) {
   const p = permitByOsmId.get(v.id);
   if (!p) return null;
   if (p.matchConfidence === "strong") return p;
-  const wanted = normStreet(p.address);
-  const r = WEAK_MATCH_STREET_M;
-  return city.streets.query(v.x - r, v.y - r, v.x + r, v.y + r).some((s) => normStreet(s.name) === wanted) ? p : null;
+  return (distanceToAddress(p.address, v.x, v.y) ?? Infinity) <= WEAK_MATCH_STREET_M ? p : null;
 }
 
 // ---------- Ställen ----------
@@ -84,12 +78,12 @@ function buildVenue(v) {
   let alcohol = null;
   let alcoholSource = null;
   if (p.alcohol === "no") [alcohol, alcoholSource] = ["no", "osm"];
-  else if (v.approximate || (permit?.hasAlcoholPermit && detail?.allmanheten !== false)) [alcohol, alcoholSource] = ["yes", "register"];
+  else if (v.approximate || v.confirmedByRegister || (permit?.hasAlcoholPermit && detail?.allmanheten !== false)) [alcohol, alcoholSource] = ["yes", "register"];
   else if (p.alcohol === "yes" || drinksByType) [alcohol, alcoholSource] = ["yes", "osm"];
 
   let outdoorSource = null;
   if (seat.source === "yta" || p.leisure === "outdoor_seating" || (p.outdoor_seating && p.outdoor_seating !== "no")) outdoorSource = "osm";
-  else if (v.approximate || (detail?.uteservering && detail?.allmanheten)) outdoorSource = "register";
+  else if (v.approximate || v.confirmedByRegister || (detail?.uteservering && detail?.allmanheten)) outdoorSource = "register";
 
   const nearTrees = trees.query(seat.x - TREE_NEAR_M, seat.y - TREE_NEAR_M, seat.x + TREE_NEAR_M, seat.y + TREE_NEAR_M);
   const address =
@@ -116,6 +110,7 @@ function buildVenue(v) {
   if (hours) out.hours = hours;
   const website = p.website || p["contact:website"];
   if (/^https?:\/\//i.test(website ?? "")) out.website = website;
+  if (city.buildings.query(seat.x, seat.y, seat.x, seat.y).some((b) => b.type === "roof" && pointInRings(seat.x, seat.y, b.rings))) out.roof = true;
   if (nearTrees.length) out.trees = nearTrees.length;
   if (v.approximate) out.unverified = true;
   return out;

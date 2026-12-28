@@ -46,21 +46,24 @@ export function parseOpeningHours(raw) {
   const text = raw.trim();
   if (/["\[\]]|week|easter|sun(rise|set)|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/i.test(text)) return null;
   // Komma skiljer ibland regler åt ("Mo-Th 11:00-22:00, Fr 11:00-24:00").
-  // Gör om de kommana till semikolon; de mellan dagar eller tider får stå.
+  // Märk de kommana med ";+"; de mellan dagar eller tider får stå.
   const rules = text
-    .replace(new RegExp(`(\\d{2}\\+?|off|closed)\\s*,\\s*(?=${DAY}|PH|SH)`, "gi"), "$1;")
+    .replace(new RegExp(`(\\d{2}\\+?|off|closed)\\s*,\\s*(?=${DAY}|PH|SH)`, "gi"), "$1;+")
     .split(/;|\|\|/)
     .map((s) => s.trim())
-    .filter(Boolean);
+    .filter((s) => s && s !== "+");
   const week = Array.from({ length: 7 }, () => []);
   let any = false;
-  for (const rule of rules) {
+  for (const part of rules) {
+    const adds = part.startsWith("+");
+    const rule = adds ? part.slice(1).trim() : part;
     const spec = rule.match(DAY_SPEC)?.[0] ?? "";
     const times = parseTimes(rule.slice(spec.length).replace(/^\s*:?\s*/, "").trim());
     if (times === null) return null;
     const days = spec ? expandDays(spec) : [0, 1, 2, 3, 4, 5, 6];
-    // En senare regel ersätter en tidigare för samma dag (OSM:s regel).
-    for (const d of days) week[d] = times;
+    // OSM:s regel: efter semikolon ersätts dagens tider, efter komma läggs
+    // fler till (lunch för sig och middag för sig).
+    for (const d of days) week[d] = adds && times.length ? [...week[d], ...times].sort((a, b) => a[0] - b[0]) : times;
     if (days.length) any = true;
   }
   return any ? week : null;

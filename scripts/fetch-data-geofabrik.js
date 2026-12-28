@@ -32,6 +32,7 @@ import { dirname, join } from "node:path";
 import { Readable } from "node:stream";
 import { finished } from "node:stream/promises";
 import * as turf from "@turf/turf";
+import { AREA_BBOX } from "./lib/area.js";
 import { slimBuilding } from "./lib/slim-building.js";
 import { OUTDOOR_SEATING_AMENITIES, OUTDOOR_SEATING_SHOPS, isEligibleTerrace } from "./lib/terrace-categories.js";
 import { geojsonLinesString, compareByOsmId } from "./lib/write-geojson-lines.js";
@@ -41,16 +42,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const dataDir = join(__dirname, "..", "data");
 const tmpDir = join(__dirname, "..", ".data-tmp"); // gitignored scratch space, see below
 
-// Same bbox as fetch-data.js's SEARCH_BBOX, kept as the single source of
-// truth there — this file imports nothing from fetch-data.js (it has no
-// exports, being a `main()`-runs-on-import script), so the value is
-// duplicated here. If you change one, change both; a mismatch would just
-// mean the two fetch paths cover slightly different areas, not a crash.
-const SEARCH_BBOX_OVERPASS = "55.558,12.895,55.615,13.035"; // south,west,north,east
+const SEARCH_BBOX_OVERPASS = AREA_BBOX;
 
 // Same value and purpose as fetch-data.js's BUILDING_PADDING_METERS: how
-// far a building might realistically shade a terrace (matches
-// MAX_RAY_METERS in src/shadow.js), plus a margin. fetch-data.js applies
+// far outside the search area a building is still worth having. fetch-data.js applies
 // this by padding the *terraces' own fetched extent*; this file applies it
 // by padding the same static SEARCH_BBOX instead (see buildingsBbox()'s
 // comment for why that's a deliberate, safe difference, not an oversight).
@@ -73,11 +68,8 @@ export function osmiumBboxFromOverpassBbox(overpassBbox) {
 /**
  * Pads an osmium "-b" bbox string (west,south,east,north) by `meters` in
  * every direction, using the same flat local-degree approximation
- * src/shadow.js's padBboxMeters() uses (accurate enough over a few hundred
- * metres at Malmo's latitude; not worth pulling in a full geodesy library
- * for this). A fresh small implementation here rather than importing that
- * one — shadow.js is browser-facing code, not something this build-time
- * script should reach into.
+ * src/geo.js uses (accurate enough over a few hundred metres at Malmo's
+ * latitude; not worth pulling in a full geodesy library for this).
  *
  * Why buildings need this and terraces don't: fetch-data.js pads the
  * *terraces' own fetched extent* by this same margin before fetching
@@ -106,8 +98,8 @@ export function padOsmiumBboxMeters(osmiumBbox, meters) {
 
 /**
  * Reconstructs the `way/12345`-style id the rest of the codebase expects
- * (dataLoad.js, tagging.js, build-tagging-list.js, and cloudVotes.js's
- * Firebase-key derivation all split/replace on that exact shape) from the
+ * (venues.js, tagging.js, build-tagging-list.js and the Firebase keys
+ * all split/replace on that exact shape) from the
  * `@id`/`@type` properties osmium export writes when run with
  * `--attributes=id,type`. Those attributes carry the ORIGINAL, unmodified
  * OSM id/type — deliberately used instead of `--add-unique-id=type_id`,
@@ -129,14 +121,8 @@ export function restoreOsmId(properties) {
 }
 
 /**
- * Reduces a feature to a single representative Point, exactly matching
- * src/dataLoad.js's toRepresentativePoint() (which runs client-side on
- * whatever terraces.geojson already contains). Kept as a separate,
- * intentionally-duplicated implementation here rather than a shared
- * import: dataLoad.js uses the browser-global `turf` from the CDN
- * <script> tag in index.html, this script uses the @turf/turf npm
- * package — different module systems, not worth bridging for six lines.
- * If the representative-point logic ever needs to change, change both.
+ * Reduces a feature to a single representative Point. Where the guests
+ * actually sit is worked out later, in scripts/lib/seat-position.js.
  *
  * Today's Overpass path never actually exercises the centroid branch
  * (Overpass's "out center tags" already hands back a point per terrace,

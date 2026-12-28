@@ -14,7 +14,8 @@
     "build-tagging-list": "node scripts/build-tagging-list.js",
     "start": "node scripts/static-server.js",
     "build-app-data": "node scripts/build-app-data.js",
-    "validate-seats": "node scripts/validate-seat-position.js"
+    "validate-seats": "node scripts/validate-seat-position.js",
+    "test": "node --test"
   },
   "dependencies": {
     "@turf/turf": "^7.3.5",

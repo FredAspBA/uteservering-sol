@@ -16,8 +16,7 @@
 //
 // The output is still a single valid JSON document — a JSON parser
 // doesn't care about whitespace between array elements — so
-// dataLoad.js's plain fetch(...).then(r => r.json()) keeps working
-// unmodified.
+// every reader's plain JSON.parse()/r.json() keeps working unmodified.
 
 /**
  * @param {{type: string, features: Array, [key: string]: any}} collection

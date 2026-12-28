@@ -8,14 +8,14 @@
 
 import * as turf from "@turf/turf";
 
-// Only these OSM tags are ever read by src/shadow.js (height resolution)
-// or the popup UI (blocker name) — everything else (wikidata, source,
+// Only these OSM tags are ever read by src/heights.js (height resolution)
+// or the app (blocker name) — everything else (wikidata, source,
 // ref:*, ...) is dead weight once shipped to the browser. Across ~20k
 // buildings, dropping unused tags is most of the payload-size win.
 //
 // The roof:*/est_height/min_height group is kept because ~80% of Malmo's
 // buildings carry no height or building:levels at all, so any additional
-// real signal beats the estimated fallback in shadow.js. They cost very
+// real signal beats the estimated fallback in heights.js. They cost very
 // little: only a small minority of buildings have them tagged.
 export const BUILDING_PROPS_TO_KEEP = [
   "height",
@@ -33,19 +33,16 @@ export const BUILDING_PROPS_TO_KEEP = [
 
 // Douglas-Peucker tolerance in degrees (~0.9m at Malmo's latitude). Building
 // footprints have far more vertices (bay windows, rounded corners) than the
-// coarse shadow raycast needs; simplifying shrinks both file size and the
-// per-building turf.lineIntersect() cost in the browser.
+// shadow calculation needs; simplifying shrinks the files.
 export const SIMPLIFY_TOLERANCE_DEG = 0.000008;
 
-// Must match FOOTPRINT_BUFFER_METERS' consumer assumption in src/shadow.js
-// (buildings arrive pre-buffered). Buffering here instead of there means the
-// ~500-1000ms-per-building turf.buffer() cost runs once when the data is
-// (re)generated, not in every visitor's browser on every first page load.
+// Closes the hairline gaps between neighbouring houses, so that no sun
+// slips through a shared wall.
 export const FOOTPRINT_BUFFER_METERS = 0.5;
 
 /**
- * Strips a raw OSM building feature down to the tags shadow.js/the popup UI
- * actually use, and simplifies+buffers its geometry once so the browser
+ * Strips a raw OSM building feature down to the tags the app actually
+ * uses, and simplifies+buffers its geometry once so the browser
  * never has to. Returns null for geometry-less input (skip rather than crash
  * — rare in OSM extracts either way).
  */

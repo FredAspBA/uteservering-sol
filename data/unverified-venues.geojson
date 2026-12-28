@@ -99,7 +99,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "13",
-        "registerAddress": "Davidshallsgatan 23"
+        "registerAddress": "Davidshallsgatan 23",
+        "sameAs": "node/4195728430"
       },
       "geometry": {
         "type": "Point",
@@ -135,7 +136,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1584",
-        "registerAddress": "Idrottsgatan  14"
+        "registerAddress": "Idrottsgatan  14",
+        "sameAs": "node/9576567318"
       },
       "geometry": {
         "type": "Point",
@@ -189,7 +191,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "839",
-        "registerAddress": "Lilla Torg  17"
+        "registerAddress": "Lilla Torg  17",
+        "sameAs": "node/444855944"
       },
       "geometry": {
         "type": "Point",
@@ -207,7 +210,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1084",
-        "registerAddress": "Kalendegatan  28"
+        "registerAddress": "Kalendegatan  28",
+        "sameAs": "node/3393578487"
       },
       "geometry": {
         "type": "Point",
@@ -225,31 +229,14 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1508",
-        "registerAddress": "Per Albin Hanssons väg 40"
+        "registerAddress": "Per Albin Hanssons väg 40",
+        "sameAs": "node/12531657101"
       },
       "geometry": {
         "type": "Point",
         "coordinates": [
           13.0054576,
           55.5820983
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "id": "malmo-register/1033",
-      "properties": {
-        "name": "Beijers Parks Café",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "1033",
-        "registerAddress": "Norra Bulltoftavägen  34"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          13.0496943,
-          55.6095006
         ]
       }
     },
@@ -279,7 +266,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "2655",
-        "registerAddress": "Tessins väg   8"
+        "registerAddress": "Tessins väg   8",
+        "sameAs": "node/13046495984"
       },
       "geometry": {
         "type": "Point",
@@ -297,7 +285,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "210",
-        "registerAddress": "Malmborgsgatan 6"
+        "registerAddress": "Malmborgsgatan 6",
+        "sameAs": "node/11886736267"
       },
       "geometry": {
         "type": "Point",
@@ -369,7 +358,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "103",
-        "registerAddress": "Pildammsvägen  17"
+        "registerAddress": "Pildammsvägen  17",
+        "sameAs": "way/635556649"
       },
       "geometry": {
         "type": "Point",
@@ -417,31 +407,14 @@
     },
     {
       "type": "Feature",
-      "id": "malmo-register/1383",
-      "properties": {
-        "name": "Botildenborg",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "1383",
-        "registerAddress": "Västra Skrävlinge Kyrkoväg  12"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          13.0514832,
-          55.5768583
-        ]
-      }
-    },
-    {
-      "type": "Feature",
       "id": "malmo-register/990",
       "properties": {
         "name": "Boulebar Malmö",
         "alcohol": "yes",
         "verified": false,
         "registerId": "990",
-        "registerAddress": "Drottningtorget   8"
+        "registerAddress": "Drottningtorget   8",
+        "sameAs": "node/3724579463"
       },
       "geometry": {
         "type": "Point",
@@ -459,7 +432,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "213",
-        "registerAddress": "Östra Förstadsgatan 33"
+        "registerAddress": "Östra Förstadsgatan 33",
+        "sameAs": "node/444879772"
       },
       "geometry": {
         "type": "Point",
@@ -477,7 +451,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1554",
-        "registerAddress": "Stortorget  21"
+        "registerAddress": "Stortorget  21",
+        "sameAs": "way/1091108908"
       },
       "geometry": {
         "type": "Point",
@@ -495,7 +470,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1493",
-        "registerAddress": "Stadt Hamburgsgatan 7"
+        "registerAddress": "Stadt Hamburgsgatan 7",
+        "sameAs": "node/11886749193"
       },
       "geometry": {
         "type": "Point",
@@ -513,7 +489,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1549",
-        "registerAddress": "Arenagatan 5"
+        "registerAddress": "Arenagatan 5",
+        "sameAs": "node/1692398169"
       },
       "geometry": {
         "type": "Point",
@@ -531,7 +508,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1269",
-        "registerAddress": "Södra Vallgatan   5"
+        "registerAddress": "Södra Vallgatan   5",
+        "sameAs": "node/12854950552"
       },
       "geometry": {
         "type": "Point",
@@ -567,31 +545,14 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1536",
-        "registerAddress": "Drottninggatan  36"
+        "registerAddress": "Drottninggatan  36",
+        "sameAs": "node/13437731201"
       },
       "geometry": {
         "type": "Point",
         "coordinates": [
           13.0020722,
           55.6010085
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "id": "malmo-register/960",
-      "properties": {
-        "name": "Café & Pizzeria Lagunen",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "960",
-        "registerAddress": "Gads väg 27"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          12.9321879,
-          55.5224901
         ]
       }
     },
@@ -621,7 +582,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1132",
-        "registerAddress": "Stora Nygatan 36"
+        "registerAddress": "Stora Nygatan 36",
+        "sameAs": "node/13957027521"
       },
       "geometry": {
         "type": "Point",
@@ -639,7 +601,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1101",
-        "registerAddress": "Löjtnantsgatan   4"
+        "registerAddress": "Löjtnantsgatan   4",
+        "sameAs": "node/417994872"
       },
       "geometry": {
         "type": "Point",
@@ -675,7 +638,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1200",
-        "registerAddress": "Fiskehamnspromenaden  11C"
+        "registerAddress": "Fiskehamnspromenaden  11C",
+        "sameAs": "node/10233009998"
       },
       "geometry": {
         "type": "Point",
@@ -711,7 +675,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "687",
-        "registerAddress": "Linnégatan 16"
+        "registerAddress": "Linnégatan 16",
+        "sameAs": "node/1860324502"
       },
       "geometry": {
         "type": "Point",
@@ -747,7 +712,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "886",
-        "registerAddress": "S:t Knuts väg   7"
+        "registerAddress": "S:t Knuts väg   7",
+        "sameAs": "node/3734363701"
       },
       "geometry": {
         "type": "Point",
@@ -819,7 +785,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "638",
-        "registerAddress": "Södra Förstadsgatan 41"
+        "registerAddress": "Södra Förstadsgatan 41",
+        "sameAs": "node/3051074388"
       },
       "geometry": {
         "type": "Point",
@@ -837,7 +804,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1004",
-        "registerAddress": "Stora Nygatan 44"
+        "registerAddress": "Stora Nygatan 44",
+        "sameAs": "node/8069401270"
       },
       "geometry": {
         "type": "Point",
@@ -855,7 +823,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "330",
-        "registerAddress": "Tärningholmsgatan   3"
+        "registerAddress": "Tärningholmsgatan   3",
+        "sameAs": "node/7296715606"
       },
       "geometry": {
         "type": "Point",
@@ -873,7 +842,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "848",
-        "registerAddress": "Dockplatsen 12"
+        "registerAddress": "Dockplatsen 12",
+        "sameAs": "node/729620563"
       },
       "geometry": {
         "type": "Point",
@@ -891,7 +861,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "788",
-        "registerAddress": "Dockplatsen  10"
+        "registerAddress": "Dockplatsen  10",
+        "sameAs": "node/658079080"
       },
       "geometry": {
         "type": "Point",
@@ -963,7 +934,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "313",
-        "registerAddress": "Långgårdsgatan 8"
+        "registerAddress": "Långgårdsgatan 8",
+        "sameAs": "node/3357939782"
       },
       "geometry": {
         "type": "Point",
@@ -1053,7 +1025,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "681",
-        "registerAddress": "Skomakaregatan 10"
+        "registerAddress": "Skomakaregatan 10",
+        "sameAs": "node/7294847547"
       },
       "geometry": {
         "type": "Point",
@@ -1089,7 +1062,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "657",
-        "registerAddress": "Köpenhamnsvägen 48"
+        "registerAddress": "Köpenhamnsvägen 48",
+        "sameAs": "node/10754116857"
       },
       "geometry": {
         "type": "Point",
@@ -1107,7 +1081,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1127",
-        "registerAddress": "Fersens väg 4"
+        "registerAddress": "Fersens väg 4",
+        "sameAs": "node/9576546414"
       },
       "geometry": {
         "type": "Point",
@@ -1143,7 +1118,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "138",
-        "registerAddress": "Lilla Torg 5"
+        "registerAddress": "Lilla Torg 5",
+        "sameAs": "way/1091108899"
       },
       "geometry": {
         "type": "Point",
@@ -1161,7 +1137,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1591",
-        "registerAddress": "Sallerupsvägen 12"
+        "registerAddress": "Sallerupsvägen 12",
+        "sameAs": "node/4560211514"
       },
       "geometry": {
         "type": "Point",
@@ -1179,7 +1156,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1550",
-        "registerAddress": "Gustav adolfs torg 47"
+        "registerAddress": "Gustav adolfs torg 47",
+        "sameAs": "way/1092638242"
       },
       "geometry": {
         "type": "Point",
@@ -1269,7 +1247,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1567",
-        "registerAddress": "Sölvesborgsgatan 10"
+        "registerAddress": "Sölvesborgsgatan 10",
+        "sameAs": "node/7064616279"
       },
       "geometry": {
         "type": "Point",
@@ -1359,7 +1338,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1145",
-        "registerAddress": "Davidshallstorg 9"
+        "registerAddress": "Davidshallstorg 9",
+        "sameAs": "node/12020345518"
       },
       "geometry": {
         "type": "Point",
@@ -1395,7 +1375,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "28",
-        "registerAddress": "Kristianstadsgatan  36"
+        "registerAddress": "Kristianstadsgatan  36",
+        "sameAs": "node/2261944164"
       },
       "geometry": {
         "type": "Point",
@@ -1467,7 +1448,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "542",
-        "registerAddress": "Davidshallstorg   5"
+        "registerAddress": "Davidshallstorg   5",
+        "sameAs": "node/445842675"
       },
       "geometry": {
         "type": "Point",
@@ -1539,7 +1521,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1539",
-        "registerAddress": "Citadellsvägen  15"
+        "registerAddress": "Citadellsvägen  15",
+        "sameAs": "node/10729702099"
       },
       "geometry": {
         "type": "Point",
@@ -1575,7 +1558,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "20",
-        "registerAddress": "Gustav Adolfs Torg 43"
+        "registerAddress": "Gustav Adolfs Torg 43",
+        "sameAs": "way/1092638238"
       },
       "geometry": {
         "type": "Point",
@@ -1587,31 +1571,14 @@
     },
     {
       "type": "Feature",
-      "id": "malmo-register/1214",
-      "properties": {
-        "name": "Gustavino, Italian Winebar",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "1214",
-        "registerAddress": "Kyrkogatan   3"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          13.076888,
-          55.6343029
-        ]
-      }
-    },
-    {
-      "type": "Feature",
       "id": "malmo-register/766",
       "properties": {
         "name": "HaChiKò",
         "alcohol": "yes",
         "verified": false,
         "registerId": "766",
-        "registerAddress": "Sundspromenaden 9"
+        "registerAddress": "Sundspromenaden 9",
+        "sameAs": "node/12803969504"
       },
       "geometry": {
         "type": "Point",
@@ -1623,31 +1590,14 @@
     },
     {
       "type": "Feature",
-      "id": "malmo-register/109",
-      "properties": {
-        "name": "Hang Zhou",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "109",
-        "registerAddress": "Sallerupsvägen 147A"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          13.0462051,
-          55.5986087
-        ]
-      }
-    },
-    {
-      "type": "Feature",
       "id": "malmo-register/271",
       "properties": {
         "name": "Hawaii Poké",
         "alcohol": "yes",
         "verified": false,
         "registerId": "271",
-        "registerAddress": "Södra Vallgatan 3"
+        "registerAddress": "Södra Vallgatan 3",
+        "sameAs": "way/1036504127"
       },
       "geometry": {
         "type": "Point",
@@ -1672,24 +1622,6 @@
         "coordinates": [
           12.9986475,
           55.6085681
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "id": "malmo-register/1589",
-      "properties": {
-        "name": "Heat Malmö",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "1589",
-        "registerAddress": "Topplocksgatan 12"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          13.0980807,
-          55.5960311
         ]
       }
     },
@@ -1809,7 +1741,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "150",
-        "registerAddress": "Idrottsgatan  14B"
+        "registerAddress": "Idrottsgatan  14B",
+        "sameAs": "node/13844120946"
       },
       "geometry": {
         "type": "Point",
@@ -1881,7 +1814,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "114",
-        "registerAddress": "Roslins väg 19"
+        "registerAddress": "Roslins väg 19",
+        "sameAs": "node/10130500627"
       },
       "geometry": {
         "type": "Point",
@@ -1953,7 +1887,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "26",
-        "registerAddress": "Stora Nygatan 19"
+        "registerAddress": "Stora Nygatan 19",
+        "sameAs": "node/5368752598"
       },
       "geometry": {
         "type": "Point",
@@ -1971,7 +1906,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1048",
-        "registerAddress": "Hjulhamnsgatan   5"
+        "registerAddress": "Hjulhamnsgatan   5",
+        "sameAs": "node/2293728955"
       },
       "geometry": {
         "type": "Point",
@@ -1989,7 +1925,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "244",
-        "registerAddress": "Köpenhamnsvägen   7A"
+        "registerAddress": "Köpenhamnsvägen   7A",
+        "sameAs": "node/1668870249"
       },
       "geometry": {
         "type": "Point",
@@ -2007,31 +1944,14 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1289",
-        "registerAddress": "Tegelgårdsgatan   9"
+        "registerAddress": "Tegelgårdsgatan   9",
+        "sameAs": "node/7001369712"
       },
       "geometry": {
         "type": "Point",
         "coordinates": [
           12.9963655,
           55.6045561
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "id": "malmo-register/368",
-      "properties": {
-        "name": "Jägersro",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "368",
-        "registerAddress": "Jägersrovägen"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          13.0608878,
-          55.5693941
         ]
       }
     },
@@ -2061,7 +1981,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1363",
-        "registerAddress": "Baltzarsgatan 31"
+        "registerAddress": "Baltzarsgatan 31",
+        "sameAs": "node/12777860496"
       },
       "geometry": {
         "type": "Point",
@@ -2079,31 +2000,14 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1185",
-        "registerAddress": "Tyfongatan   1"
+        "registerAddress": "Tyfongatan   1",
+        "sameAs": "node/12162330413"
       },
       "geometry": {
         "type": "Point",
         "coordinates": [
           12.9951264,
           55.6122841
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "id": "malmo-register/695",
-      "properties": {
-        "name": "Katrinetorps Gård",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "695",
-        "registerAddress": "Katrinetorps Allé   1"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          13.003924,
-          55.5509315
         ]
       }
     },
@@ -2122,24 +2026,6 @@
         "coordinates": [
           13.0130011,
           55.6043252
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "id": "malmo-register/108",
-      "properties": {
-        "name": "Kina Floden",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "108",
-        "registerAddress": "Lundavägen 65"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          13.0805105,
-          55.6362564
         ]
       }
     },
@@ -2169,7 +2055,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1030",
-        "registerAddress": "Adelgatan 4"
+        "registerAddress": "Adelgatan 4",
+        "sameAs": "node/11886420146"
       },
       "geometry": {
         "type": "Point",
@@ -2241,7 +2128,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "136",
-        "registerAddress": "Ängelholmsgatan 11"
+        "registerAddress": "Ängelholmsgatan 11",
+        "sameAs": "node/1726889285"
       },
       "geometry": {
         "type": "Point",
@@ -2259,7 +2147,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1532",
-        "registerAddress": "Rudbecksgatan 95"
+        "registerAddress": "Rudbecksgatan 95",
+        "sameAs": "node/3933039638"
       },
       "geometry": {
         "type": "Point",
@@ -2277,7 +2166,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1118",
-        "registerAddress": "Västergatan   6C"
+        "registerAddress": "Västergatan   6C",
+        "sameAs": "node/3794979825"
       },
       "geometry": {
         "type": "Point",
@@ -2289,31 +2179,14 @@
     },
     {
       "type": "Feature",
-      "id": "malmo-register/2671",
-      "properties": {
-        "name": "La Bella Krog",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "2671",
-        "registerAddress": "Tygelsjövägen 146 A"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          12.9975942,
-          55.5207416
-        ]
-      }
-    },
-    {
-      "type": "Feature",
       "id": "malmo-register/451",
       "properties": {
         "name": "La Roche Vin & Tapas",
         "alcohol": "yes",
         "verified": false,
         "registerId": "451",
-        "registerAddress": "Larochegatan 5"
+        "registerAddress": "Larochegatan 5",
+        "sameAs": "way/1093128533"
       },
       "geometry": {
         "type": "Point",
@@ -2331,7 +2204,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "812",
-        "registerAddress": "Hallenborgs gata  19"
+        "registerAddress": "Hallenborgs gata  19",
+        "sameAs": "node/1343176255"
       },
       "geometry": {
         "type": "Point",
@@ -2349,31 +2223,14 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "828",
-        "registerAddress": "Övägen 10"
+        "registerAddress": "Övägen 10",
+        "sameAs": "node/14246794693"
       },
       "geometry": {
         "type": "Point",
         "coordinates": [
           12.9211088,
           55.5893701
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "id": "malmo-register/1371",
-      "properties": {
-        "name": "Lilla Sjötorp",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "1371",
-        "registerAddress": "Gessievägen 74"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          12.9382005,
-          55.5099404
         ]
       }
     },
@@ -2439,31 +2296,14 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "96",
-        "registerAddress": "Västanväg 63"
+        "registerAddress": "Västanväg 63",
+        "sameAs": "node/7114802935"
       },
       "geometry": {
         "type": "Point",
         "coordinates": [
           12.9421821,
           55.5809961
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "id": "malmo-register/1453",
-      "properties": {
-        "name": "Linnea & Basilika Svågertorp",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "1453",
-        "registerAddress": "Drakagatan  10"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          12.98745,
-          55.5507587
         ]
       }
     },
@@ -2493,7 +2333,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1179",
-        "registerAddress": "Hjälmarekajen  17"
+        "registerAddress": "Hjälmarekajen  17",
+        "sameAs": "node/10130500629"
       },
       "geometry": {
         "type": "Point",
@@ -2511,7 +2352,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "772",
-        "registerAddress": "Kronborgsvägen 4"
+        "registerAddress": "Kronborgsvägen 4",
+        "sameAs": "node/10756703252"
       },
       "geometry": {
         "type": "Point",
@@ -2572,24 +2414,6 @@
         "coordinates": [
           13.0074615,
           55.5934844
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "id": "malmo-register/254",
-      "properties": {
-        "name": "Malmö Golfrestaurang",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "254",
-        "registerAddress": "Segesvängen"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          13.0642129,
-          55.6173997
         ]
       }
     },
@@ -2673,7 +2497,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1474",
-        "registerAddress": "Erik Dahlbergsgatan   7"
+        "registerAddress": "Erik Dahlbergsgatan   7",
+        "sameAs": "node/6302279918"
       },
       "geometry": {
         "type": "Point",
@@ -2763,7 +2588,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "89",
-        "registerAddress": "Lilla Torg 1"
+        "registerAddress": "Lilla Torg 1",
+        "sameAs": "node/444868367"
       },
       "geometry": {
         "type": "Point",
@@ -2847,24 +2673,6 @@
     },
     {
       "type": "Feature",
-      "id": "malmo-register/97",
-      "properties": {
-        "name": "Mulligans Kitchen",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "97",
-        "registerAddress": "Rönnebäcksvägen 2"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          13.0997075,
-          55.5302826
-        ]
-      }
-    },
-    {
-      "type": "Feature",
       "id": "malmo-register/312",
       "properties": {
         "name": "Musikhögskolan",
@@ -2943,7 +2751,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "249",
-        "registerAddress": "Engelbrektsgatan 11"
+        "registerAddress": "Engelbrektsgatan 11",
+        "sameAs": "way/680437995"
       },
       "geometry": {
         "type": "Point",
@@ -2979,7 +2788,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1457",
-        "registerAddress": "Engelbrektsgatan   6"
+        "registerAddress": "Engelbrektsgatan   6",
+        "sameAs": "way/1093128537"
       },
       "geometry": {
         "type": "Point",
@@ -3063,31 +2873,14 @@
     },
     {
       "type": "Feature",
-      "id": "malmo-register/1521",
-      "properties": {
-        "name": "Okidoki & Public",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "1521",
-        "registerAddress": "Klagshamnsvägen  40"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          12.9195677,
-          55.5552926
-        ]
-      }
-    },
-    {
-      "type": "Feature",
       "id": "malmo-register/1416",
       "properties": {
         "name": "Osteria Amore",
         "alcohol": "yes",
         "verified": false,
         "registerId": "1416",
-        "registerAddress": "Södra vallgatan 5"
+        "registerAddress": "Södra vallgatan 5",
+        "sameAs": "node/3986086964"
       },
       "geometry": {
         "type": "Point",
@@ -3105,7 +2898,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1430",
-        "registerAddress": "Davidshallstorg   7"
+        "registerAddress": "Davidshallstorg   7",
+        "sameAs": "node/9505901462"
       },
       "geometry": {
         "type": "Point",
@@ -3141,7 +2935,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1528",
-        "registerAddress": "Östergatan   7 B"
+        "registerAddress": "Östergatan   7 B",
+        "sameAs": "node/444870966"
       },
       "geometry": {
         "type": "Point",
@@ -3159,7 +2954,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "515",
-        "registerAddress": "Stora Nygatan 2"
+        "registerAddress": "Stora Nygatan 2",
+        "sameAs": "node/1399605423"
       },
       "geometry": {
         "type": "Point",
@@ -3195,7 +2991,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1365",
-        "registerAddress": "Västergatan   6"
+        "registerAddress": "Västergatan   6",
+        "sameAs": "node/3357955289"
       },
       "geometry": {
         "type": "Point",
@@ -3213,7 +3010,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "992",
-        "registerAddress": "Friisgatan 8"
+        "registerAddress": "Friisgatan 8",
+        "sameAs": "node/11640709599"
       },
       "geometry": {
         "type": "Point",
@@ -3249,7 +3047,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "319",
-        "registerAddress": "Nobelvägen 107"
+        "registerAddress": "Nobelvägen 107",
+        "sameAs": "node/4396255810"
       },
       "geometry": {
         "type": "Point",
@@ -3285,7 +3084,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "265",
-        "registerAddress": "Djäknegatan 7"
+        "registerAddress": "Djäknegatan 7",
+        "sameAs": "node/10754158023"
       },
       "geometry": {
         "type": "Point",
@@ -3303,7 +3103,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1294",
-        "registerAddress": "Gustaf Rydbergsgatan   9B"
+        "registerAddress": "Gustaf Rydbergsgatan   9B",
+        "sameAs": "node/11179361789"
       },
       "geometry": {
         "type": "Point",
@@ -3328,24 +3129,6 @@
         "coordinates": [
           12.9897371,
           55.6144597
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "id": "malmo-register/406",
-      "properties": {
-        "name": "Pub Oxen",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "406",
-        "registerAddress": "Stengodsvägen 155"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          13.0933523,
-          55.5397256
         ]
       }
     },
@@ -3393,7 +3176,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "2683",
-        "registerAddress": "Fredsgatan 12"
+        "registerAddress": "Fredsgatan 12",
+        "sameAs": "node/13136374980"
       },
       "geometry": {
         "type": "Point",
@@ -3501,7 +3285,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1287",
-        "registerAddress": "Skeppsbron 2"
+        "registerAddress": "Skeppsbron 2",
+        "sameAs": "node/14338020501"
       },
       "geometry": {
         "type": "Point",
@@ -3519,7 +3304,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "858",
-        "registerAddress": "Ribersborgsstigen   6"
+        "registerAddress": "Ribersborgsstigen   6",
+        "sameAs": "node/10048295602"
       },
       "geometry": {
         "type": "Point",
@@ -3591,7 +3377,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "2629",
-        "registerAddress": "Östra Kristinelundsvägen   9"
+        "registerAddress": "Östra Kristinelundsvägen   9",
+        "sameAs": "node/11824042335"
       },
       "geometry": {
         "type": "Point",
@@ -3663,7 +3450,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1017",
-        "registerAddress": "Östra Förstadsgatan 29"
+        "registerAddress": "Östra Förstadsgatan 29",
+        "sameAs": "node/444880324"
       },
       "geometry": {
         "type": "Point",
@@ -3693,55 +3481,20 @@
     },
     {
       "type": "Feature",
-      "id": "malmo-register/110",
-      "properties": {
-        "name": "Scandic Segevång",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "110",
-        "registerAddress": "Segesvängen"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          13.0642129,
-          55.6173997
-        ]
-      }
-    },
-    {
-      "type": "Feature",
       "id": "malmo-register/686",
       "properties": {
         "name": "Sea Side restaurang",
         "alcohol": "yes",
         "verified": false,
         "registerId": "686",
-        "registerAddress": "Scaniaplatsen   2A"
+        "registerAddress": "Scaniaplatsen   2A",
+        "sameAs": "node/1575225594"
       },
       "geometry": {
         "type": "Point",
         "coordinates": [
           12.9730399,
           55.6127037
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "id": "malmo-register/1147",
-      "properties": {
-        "name": "Segevångs Restaurang & Pizzeria",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "1147",
-        "registerAddress": "Kronetorpsgatan  64D"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          13.0536848,
-          55.6152803
         ]
       }
     },
@@ -3765,31 +3518,14 @@
     },
     {
       "type": "Feature",
-      "id": "malmo-register/2668",
-      "properties": {
-        "name": "Sibbarps kallbadhus",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "2668",
-        "registerAddress": "Strandgatan  85"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          13.066104,
-          55.6337291
-        ]
-      }
-    },
-    {
-      "type": "Feature",
       "id": "malmo-register/24",
       "properties": {
         "name": "Siesta Bar & Restaurang",
         "alcohol": "yes",
         "verified": false,
         "registerId": "24",
-        "registerAddress": "Hjorttackegatan 1"
+        "registerAddress": "Hjorttackegatan 1",
+        "sameAs": "node/3357939783"
       },
       "geometry": {
         "type": "Point",
@@ -3807,7 +3543,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1595",
-        "registerAddress": "Amiralsgatan 8"
+        "registerAddress": "Amiralsgatan 8",
+        "sameAs": "node/10754158013"
       },
       "geometry": {
         "type": "Point",
@@ -3861,31 +3598,14 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "62",
-        "registerAddress": "S:t Johannesgatan 7"
+        "registerAddress": "S:t Johannesgatan 7",
+        "sameAs": "node/4418055890"
       },
       "geometry": {
         "type": "Point",
         "coordinates": [
           12.9992225,
           55.5950529
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "id": "malmo-register/285",
-      "properties": {
-        "name": "Smakbryggan",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "285",
-        "registerAddress": "Klagshamnsvägen 40"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          12.9195677,
-          55.5552926
         ]
       }
     },
@@ -3969,7 +3689,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1235",
-        "registerAddress": "S:t Knuts väg   7"
+        "registerAddress": "S:t Knuts väg   7",
+        "sameAs": "node/4102273492"
       },
       "geometry": {
         "type": "Point",
@@ -3987,7 +3708,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1028",
-        "registerAddress": "Västergatan 11"
+        "registerAddress": "Västergatan 11",
+        "sameAs": "way/52042017"
       },
       "geometry": {
         "type": "Point",
@@ -4023,7 +3745,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "235",
-        "registerAddress": "Simrishamnsgatan  20B"
+        "registerAddress": "Simrishamnsgatan  20B",
+        "sameAs": "node/11635574088"
       },
       "geometry": {
         "type": "Point",
@@ -4113,7 +3836,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1045",
-        "registerAddress": "Per Albin Hanssons väg 40"
+        "registerAddress": "Per Albin Hanssons väg 40",
+        "sameAs": "node/9066324529"
       },
       "geometry": {
         "type": "Point",
@@ -4131,7 +3855,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "327",
-        "registerAddress": "S:t Pauli Kyrkogata  11"
+        "registerAddress": "S:t Pauli Kyrkogata  11",
+        "sameAs": "node/1295856364"
       },
       "geometry": {
         "type": "Point",
@@ -4143,31 +3868,14 @@
     },
     {
       "type": "Feature",
-      "id": "malmo-register/2734",
-      "properties": {
-        "name": "Team Pizzeria och Restaurang Oxie",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "2734",
-        "registerAddress": "lertegelvägen 134"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          13.097586,
-          55.5403916
-        ]
-      }
-    },
-    {
-      "type": "Feature",
       "id": "malmo-register/795",
       "properties": {
         "name": "Thap Thim Thai Isaan Rest",
         "alcohol": "yes",
         "verified": false,
         "registerId": "795",
-        "registerAddress": "Västergatan 9"
+        "registerAddress": "Västergatan 9",
+        "sameAs": "way/1091108932"
       },
       "geometry": {
         "type": "Point",
@@ -4185,7 +3893,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1220",
-        "registerAddress": "Masttorget   5"
+        "registerAddress": "Masttorget   5",
+        "sameAs": "node/5834378328"
       },
       "geometry": {
         "type": "Point",
@@ -4221,7 +3930,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "943",
-        "registerAddress": "Västra Varvsgatan 42"
+        "registerAddress": "Västra Varvsgatan 42",
+        "sameAs": "node/772486928"
       },
       "geometry": {
         "type": "Point",
@@ -4239,7 +3949,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "258",
-        "registerAddress": "Nobelvägen 82"
+        "registerAddress": "Nobelvägen 82",
+        "sameAs": "node/2396232443"
       },
       "geometry": {
         "type": "Point",
@@ -4293,7 +4004,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1162",
-        "registerAddress": "Södra Vallgatan 3"
+        "registerAddress": "Södra Vallgatan 3",
+        "sameAs": "way/1036504126"
       },
       "geometry": {
         "type": "Point",
@@ -4329,7 +4041,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "784",
-        "registerAddress": "Lilla Varvsgatan   4"
+        "registerAddress": "Lilla Varvsgatan   4",
+        "sameAs": "node/1670692583"
       },
       "geometry": {
         "type": "Point",
@@ -4383,7 +4096,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "2660",
-        "registerAddress": "Amiralsgatan 6"
+        "registerAddress": "Amiralsgatan 6",
+        "sameAs": "node/12330668417"
       },
       "geometry": {
         "type": "Point",
@@ -4419,7 +4133,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "1598",
-        "registerAddress": "Holmgatan 11"
+        "registerAddress": "Holmgatan 11",
+        "sameAs": "node/11872007477"
       },
       "geometry": {
         "type": "Point",
@@ -4449,24 +4164,6 @@
     },
     {
       "type": "Feature",
-      "id": "malmo-register/1184",
-      "properties": {
-        "name": "WASABI orangeri",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "1184",
-        "registerAddress": "Krombyvägen  77"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          13.0649823,
-          55.526244
-        ]
-      }
-    },
-    {
-      "type": "Feature",
       "id": "malmo-register/1275",
       "properties": {
         "name": "Waynes Coffee",
@@ -4491,7 +4188,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "933",
-        "registerAddress": "Södra Skolgatan 45"
+        "registerAddress": "Södra Skolgatan 45",
+        "sameAs": "node/2322901505"
       },
       "geometry": {
         "type": "Point",
@@ -4509,7 +4207,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "482",
-        "registerAddress": "Lilla Torg 1"
+        "registerAddress": "Lilla Torg 1",
+        "sameAs": "node/2293729033"
       },
       "geometry": {
         "type": "Point",
@@ -4545,7 +4244,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "358",
-        "registerAddress": "S:t Knuts Torg 3"
+        "registerAddress": "S:t Knuts Torg 3",
+        "sameAs": "node/1855449695"
       },
       "geometry": {
         "type": "Point",
@@ -4581,7 +4281,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "589",
-        "registerAddress": "Anckargripsgatan 3"
+        "registerAddress": "Anckargripsgatan 3",
+        "sameAs": "node/625987389"
       },
       "geometry": {
         "type": "Point",
@@ -4599,7 +4300,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "63",
-        "registerAddress": "Östervärnsgatan   2B"
+        "registerAddress": "Östervärnsgatan   2B",
+        "sameAs": "node/1399608687"
       },
       "geometry": {
         "type": "Point",
@@ -4617,7 +4319,8 @@
         "alcohol": "yes",
         "verified": false,
         "registerId": "301",
-        "registerAddress": "Södra Skolgatan 43"
+        "registerAddress": "Södra Skolgatan 43",
+        "sameAs": "node/445844567"
       },
       "geometry": {
         "type": "Point",

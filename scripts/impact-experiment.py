@@ -2,7 +2,7 @@
 
 MAE i meter är en proxy. Den siffra som betyder något är hur många
 uteserveringar som byter sol/skugga-status. Detta kör hela raycasten
-(samma logik som src/shadow.js) med två höjdmodeller och jämför.
+(samma logik som dåvarande src/shadow.js) med två höjdmodeller och jämför.
 """
 import json, math, statistics
 from collections import defaultdict, Counter

@@ -90,13 +90,20 @@ export async function loadCity() {
   };
 }
 
-/** Alla ställen (OSM + Malmö stads register), med läge i meter. */
+/**
+ * Alla ställen (OSM + Malmö stads register), med läge i meter. Ett
+ * registerställe som redan finns i OSM (`sameAs`) blir inget eget ställe,
+ * utan markerar OSM-stället med `confirmedByRegister`.
+ */
 export async function loadVenues() {
   const [osm, register] = await Promise.all([
     readJson("terraces.geojson"),
     readJson("unverified-venues.geojson").catch(() => ({ features: [] })),
   ]);
-  return [...osm.features, ...register.features]
+  const osmIds = new Set(osm.features.map((f) => f.id));
+  const sameAs = new Set(register.features.map((f) => f.properties?.sameAs).filter(Boolean));
+  // Har OSM-stället tagits bort får registerstället vara kvar som eget.
+  return [...osm.features, ...register.features.filter((f) => !osmIds.has(f.properties?.sameAs))]
     .filter((f) => f.geometry?.type === "Point" && f.id)
     .map((f) => {
       const [x, y] = toMeters(...f.geometry.coordinates);
@@ -111,6 +118,7 @@ export async function loadVenues() {
         properties: p,
         addrStreet: p["addr:street"] || (p.registerAddress || "").replace(/\s+\d.*$/, "") || "",
         approximate: p.verified === false,
+        confirmedByRegister: sameAs.has(f.id),
         isSeating: p.leisure === "outdoor_seating" && !p.amenity,
       };
     });

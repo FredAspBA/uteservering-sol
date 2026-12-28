@@ -66,18 +66,19 @@ async function loadCache() {
 }
 
 // Reverse-geocode [lon,lat] to a short human location (street or area),
-// respecting Nominatim's 1 req/sec usage policy. Returns "" on any failure.
+// respecting Nominatim's 1 req/sec usage policy. Returns "" when there is no
+// street there, and null on network/HTTP errors, which must not be cached.
 async function reverseGeocode(lon, lat) {
   const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`;
   try {
     const res = await fetch(url, {
       headers: { "User-Agent": "uteservering-sol/1.0 (personal hobby project)" },
     });
-    if (!res.ok) return "";
+    if (!res.ok) return null;
     const a = (await res.json()).address || {};
     return a.road || a.pedestrian || a.footway || a.neighbourhood || a.suburb || a.city_district || "";
   } catch {
-    return "";
+    return null;
   }
 }
 
@@ -133,7 +134,17 @@ async function loadRegisterOutdoorHints() {
 // per-OSM-tag Ja/Nej toggle machinery built for a different kind of place.
 // Missing file (script hasn't run yet) is not an error, same pattern as
 // loadRegisterAlcoholHints() above — the whole feature is additive.
-async function loadUnverifiedVenues() {
+/** OSM-id:n som registret bekräftar via `sameAs` (se geocode-unverified-venues.js). */
+async function loadSameAsIds() {
+  try {
+    const geo = JSON.parse(await readFile(join(dataDir, "unverified-venues.geojson"), "utf8"));
+    return new Set(geo.features.map((f) => f.properties?.sameAs).filter(Boolean));
+  } catch {
+    return new Set();
+  }
+}
+
+async function loadUnverifiedVenues(osmIds) {
   let geo;
   try {
     geo = JSON.parse(await readFile(join(dataDir, "unverified-venues.geojson"), "utf8"));
@@ -144,6 +155,7 @@ async function loadUnverifiedVenues() {
     .map((f) => {
       const p = f.properties || {};
       if (!f.id || !p.name || !f.geometry) return null;
+      if (osmIds.has(p.sameAs)) return null; // finns redan i OSM under ett snarlikt namn
       return {
         id: f.id,
         key: String(f.id).replace("/", "_"), // matches app.js's exclusion-key derivation exactly — "Dölj i appen" works via the same Firebase mechanism as any other place, no app.js changes needed
@@ -166,7 +178,8 @@ async function main() {
   const geo = JSON.parse(await readFile(join(dataDir, "terraces.geojson"), "utf8"));
   const registerAlcoholHints = await loadRegisterAlcoholHints();
   const registerOutdoorHints = await loadRegisterOutdoorHints();
-  const unverifiedVenues = await loadUnverifiedVenues();
+  const unverifiedVenues = await loadUnverifiedVenues(new Set(geo.features.map((f) => f.id)));
+  const sameAsIds = await loadSameAsIds();
 
   const items = geo.features
     .map((f) => {
@@ -187,12 +200,12 @@ async function main() {
         osmAlcohol: osmAlcohol(p, key),
         osmOutdoor: outdoor,
         addr: tagAddress(p),
-        registerAlcoholHint: registerAlcoholHints.has(id),
+        registerAlcoholHint: registerAlcoholHints.has(id) || (sameAsIds.has(id) && osmAlcohol(p, key) === "unknown"),
         // Gated on osmOutdoor being unknown here (not just left to the
         // renderer), matching how registerAlcoholHint is already gated at
         // the source in fetch-serving-permits.js's resolvesUnknownAlcohol —
         // a hint the OSM tag already answers is noise, not a suggestion.
-        registerOutdoorHint: outdoor === "" && registerOutdoorHints.has(id),
+        registerOutdoorHint: outdoor === "" && (registerOutdoorHints.has(id) || sameAsIds.has(id)),
         _point: pointOf(f), // temporary, stripped before writing
       };
     })
@@ -219,8 +232,8 @@ async function main() {
     }
     const [lon, lat] = it._point;
     const loc = await reverseGeocode(lon, lat);
-    cache[it.id] = loc;
-    it.addr = loc;
+    if (loc !== null) cache[it.id] = loc;
+    it.addr = loc ?? "";
     fetched++;
     if (fetched % 10 === 0) console.log(`  geocoded ${fetched}/${toGeocode.length}…`);
     await sleep(1100); // stay under Nominatim's 1 req/sec
