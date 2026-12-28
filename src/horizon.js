@@ -145,7 +145,7 @@ export function statusAt(bytes, sun) {
 }
 
 /**
- * Vilket hus skymmer solen? Räknas bara när någon öppnar ett kort, så här
+ * Vilket hus skymmer solen? Räknas bara när någon öppnar ett ställe, så här
  * räcker en enkel stråle.
  *
  * @returns {{building: object, distance: number, requiredHeight: number} | null}

@@ -21,3 +21,19 @@ export function h(tag, props = {}, ...children) {
 export function setText(el, text) {
   if (el.textContent !== text) el.textContent = text;
 }
+
+/**
+ * Gör `nodes` till innehållet i `parent` med så få flyttar som möjligt: en rad
+ * som flyttas tappar annars tangentbordsfokus.
+ */
+export function arrange(parent, nodes) {
+  const active = document.activeElement;
+  const keep = new Set(nodes);
+  for (const child of [...parent.children]) if (!keep.has(child)) child.remove();
+  let next = parent.firstChild;
+  for (const node of nodes) {
+    if (node === next) next = next.nextSibling;
+    else parent.insertBefore(node, next);
+  }
+  if (active !== document.activeElement && active?.isConnected) active.focus({ preventScroll: true });
+}

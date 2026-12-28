@@ -1,5 +1,5 @@
-// Det som kartan (mapView.js) och husvyn (isoHero.js) har gemensamt:
-// skuggornas form, färgerna och en canvas som följer sin storlek på skärmen.
+// Det som kartan (mapView.js) bygger på: skuggornas form, färgerna ur
+// style.css och en canvas som följer sin storlek på skärmen.
 
 import { SEATED_HEIGHT_M } from "./horizon.js";
 
@@ -128,28 +128,27 @@ export function traceShadow(ctx, rings, dx, dy) {
 }
 
 const COLORS = {
-  bg: ["--color-bg", "#141412"],
-  surface: ["--color-surface", "#1d1d1a"],
-  ink: ["--color-ink", "#f4f3ec"],
-  muted: ["--color-ink-muted", "#a8a79c"],
-  sun: ["--color-sun", "#d4af37"],
-  sunStrong: ["--color-sun-strong", "#e8c766"],
-  shade: ["--color-shade", "#85acc9"],
-  night: ["--color-night", "#8f8f88"],
-  position: ["--color-position", "#9a86c9"],
-  // Kartans egna gråtoner. Kan skrivas över i style.css.
-  land: ["--map-land", "#302f2a"],
-  sea: ["--map-sea", "#171b1e"],
-  park: ["--map-park", "#2b3027"],
-  beach: ["--map-beach", "#35322a"],
-  square: ["--map-square", "#393831"],
-  street: ["--map-street", "#3e3d36"],
-  streetMajor: ["--map-street-major", "#4b4a42"],
-  building: ["--map-building", "#48473f"],
-  buildingLine: ["--map-building-line", "#747367"],
-  shadow: ["--map-shadow", "#0f1113"],
-  sans: ["--font-body", '"IBM Plex Sans", system-ui, sans-serif'],
-  mono: ["--font-mono", '"IBM Plex Mono", ui-monospace, monospace'],
+  bg: ["--map-outside", "#fff3c4"],
+  surface: ["--color-surface", "#ffffff"],
+  ink: ["--color-ink", "#15204a"],
+  muted: ["--color-ink-muted", "#4a5478"],
+  sun: ["--color-sun", "#ffb700"],
+  shade: ["--color-shade", "#2f4aa0"],
+  night: ["--color-night", "#8d97b5"],
+  position: ["--color-ink", "#15204a"],
+  land: ["--map-land", "#ffe57e"],
+  dawn: ["--map-dawn", "#ffd6b8"],
+  dusk: ["--map-dusk", "#ffbe9a"],
+  sea: ["--map-sea", "#b5e3e6"],
+  park: ["--map-park", "#dde27a"],
+  beach: ["--map-beach", "#fff0b8"],
+  square: ["--map-square", "#fff0b0"],
+  street: ["--map-street", "#ffefac"],
+  streetMajor: ["--map-street-major", "#fff6d2"],
+  building: ["--map-building", "#ffffff"],
+  buildingLine: ["--map-building-line", "#a9b1cb"],
+  shadow: ["--map-shadow", "#7f9be0"],
+  sans: ["--font-body", '"Familjen Grotesk", system-ui, sans-serif'],
 };
 
 let theme = null;

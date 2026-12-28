@@ -1,147 +1,114 @@
 ---
 name: Uteservering i solen – Malmö
-description: Kartografisk solkarta för Malmö — svart planritningspapper, guld sol, verkliga skuggor
+description: Kartan först. Gult är sol, blått är skugga, vitt är hus och paneler.
 colors:
-  bg: "#141412"
-  surface: "#1d1d1a"
-  surface-raised: "#242420"
-  surface-border: "#3c3c35"
-  ink: "#f4f3ec"
-  ink-muted: "#a8a79c"
-  sun: "#d4af37"
-  sun-strong: "#e8c766"
-  shade: "#85acc9"
-  night: "#8f8f88"
-  anomaly: "#e2703f"
-  confirm: "#82b085"
-  position: "#9a86c9"
+  ink: "#15204a"
+  ink-muted: "#4a5478"
+  surface: "#ffffff"
+  line: "#d5dbee"
+  sun: "#ffb700"
+  sun-soft: "#ffdf4d"
+  shade: "#2f4aa0"
+  night: "#8d97b5"
+  map-land: "#ffe57e"
+  map-shadow: "#7f9be0"
 typography:
-  display:
-    fontFamily: "IBM Plex Sans, Segoe UI, sans-serif"
-    fontWeight: 700
-    letterSpacing: "-0.01em"
-  body:
-    fontFamily: "IBM Plex Sans, system-ui, sans-serif"
-    fontWeight: 400
-  mono:
-    fontFamily: "IBM Plex Mono, ui-monospace, monospace"
-    fontWeight: 500
+  all:
+    fontFamily: "Familjen Grotesk, system-ui, sans-serif"
+    fontWeight: "400–700"
 rounded:
-  sm: "3px"
+  control: "12px"
+  chip: "22px"
+  sheet: "20px"
 components:
   button-primary:
-    backgroundColor: "{colors.sun}"
-    textColor: "#141412"
-    rounded: "{rounded.sm}"
-    padding: "0.5rem 1.1rem"
-  card:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface}"
+    rounded: "{rounded.control}"
+  chip:
     backgroundColor: "{colors.surface}"
-    rounded: "{rounded.sm}"
+    border: "2px solid {colors.ink}"
+    rounded: "{rounded.chip}"
 ---
 
 # Design System: Uteservering i solen – Malmö
 
 ## Overview
 
-**Creative North Star: "Malmö Urban Grid"**
+**Kartan först.** Kartan fyller skärmen och svarar själv på frågan: marken är
+gul där solen når, blå där det är skugga. Ovanpå ligger tre förslag, inte en
+lista på tusen ställen. Listan finns ett tryck bort.
 
-Malmös byggnader är inte bakgrund, de är det som avgör svaret. Ytorna är
-kartografiska: koordinatrutnät, tunna linjer, mätvärden utskrivna i stället
-för bara ett betyg. Guld betyder sol.
-
-Systemet ersatte en tidigare "svensk sommarterrass"-värld 2026-08-15. Den
-finns kvar i `taggning-tokens.css` för `taggning.html`, som inte omfattas av
-det här dokumentet.
-
-- Svart koordinatpapper, guld som enda mättade accent, ljusgrå linjer och text
-- Riktiga skuggor, inte illustration
-- Platt: inga mjuka skuggor, inga glasytor, inga gradienter på text
+Fredrik valde riktningen 2026-12-28 ur tre skisser. Den ersatte svart och guld
+("Malmö Urban Grid"). `taggning.html` har egna färger (`taggning-tokens.css`)
+och omfattas inte av det här dokumentet.
 
 ## Colors
 
-Variablerna står i `style.css` (`:root`). Canvasvyerna läser dem via
-`readTheme()` i `src/shadowShapes.js`, som också har kartfärgerna (`--map-*`,
-med reservvärden där).
+Variablerna står i `style.css` (`:root`). Kartan läser dem via `readTheme()` i
+`src/shadowShapes.js`, där kartans övriga färger (`--map-*`) har reservvärden.
 
-- **Guld** (`--color-sun` `#d4af37`): solen, "Nu"-knappen, fokusram, markerat
-  kort, ordmärket. `--color-sun-strong` `#e8c766` används i canvasvyerna.
-- **Koordinatsvart** (`--color-bg` `#141412`) med 40 px guldrutnät (5 %).
-- **Ytor:** `--color-surface` `#1d1d1a`, `--color-surface-raised` `#242420`
-  (hover, meddelanden), linjer `--color-surface-border` `#3c3c35`.
-- **Text:** `--color-ink` `#f4f3ec`, `--color-ink-muted` `#a8a79c`.
-- **Status:** skugga `#85acc9`, mörkt `#8f8f88`, varning `#e2703f`, position
-  `#9a86c9`, bekräftat `#82b085`.
-
-**The One Gold Rule.** Guld används bara för solen, primärknappen och fokus.
-Skugga, mörkt och varning har andra färger. Påslagna chips och vyflikar fylls
-med `--color-ink`, inte guld.
+- **Gult är sol, blått är skugga**, överallt: marken, prickarna, dagsremsan och
+  beskedet. Använd inte färgerna till något annat. Undantag: länkar och
+  fokusramar är blå (`--color-shade`).
+- **Bläck** (`#15204a`): text, ramar, primärknappen, påslagna filter.
+- **Vitt:** hus på kartan, paneler, knappar.
+- Låg sol färgar marken varmare (`drawLowSun()` i `mapView.js`).
+- Molnprognosen på reglaget går från gult (klart) till grått (mulet).
 
 ## Typography
 
-IBM Plex Sans (400–700) och IBM Plex Mono (500/600), självhostade i `fonts/`.
+Familjen Grotesk (400–700, en variabel fil), självhostad i `fonts/`. Inget
+andra typsnitt. Siffror som ändras har `tabular-nums`.
 
-- `h1`: 700, `clamp(1.375rem, 1.1rem + 1.3vw, 1.875rem)`.
-- Ordmärket ovanför: solikon + "Malmö Solar Grid", 0.875rem, 600, guld.
-- Brödtext 0.8125–1rem. Sök- och datumfält minst 1rem (annars zoomar iOS).
-- Mono: klockslaget, datumfältet och skalan under dagskurvan. Siffror i kort
-  och fakta är sans med `tabular-nums`.
-
-**The Mono-Is-Measurement Rule.** Mono bara för mätvärden, aldrig för knappar,
-etiketter eller varumärke.
-
-**The Wordmark-Not-Kicker Rule.** Ordmärket namnger produkten. Lägg inte en
-etikett ovanför en rubrik som bara upprepar den.
+- Rubrik 26 px (32 på bred skärm), ställets namn 28, klockslag och besked 30.
+- Radnamn 17, brödtext 16, uppgifter i rader och skalor 14.
+- Sök- och datumfält minst 16 px, annars zoomar iOS in sidan.
 
 ## Layout
 
-Mobil först. Uppifrån: rubrik, tidspanel (klistrad överst), statusrad, kartan
-(46svh, minst 260 px), förklaring, sök, chips, antal och sortering, listan,
-sidfot. **Kartan kommer före listan.**
+Tre vyer (`data-view` på `#app`):
 
-Från 960 px två kolumner: kartan till vänster (klistrad under tidspanelen),
-listan till höger (24–30rem), tidspanelen på en rad. Liggande telefon
-(höjd ≤ 480 px): tidspanelen klistras inte.
+- **start:** sök och filter överst, "Närmast dig i solen" med tre numrerade
+  förslag, tidsdockan längst ner. Numren står också på kartan. Utan position:
+  "Bäst sol på kartan", det säkraste med mest sol av det som syns.
+- **list:** allt inom 1 km, eller på kartan, i fyra hopfällbara grupper efter
+  hur länge solen stannar. Fem rader per grupp, sedan "Visa 20 till".
+- **place:** ett ställe. Kartan visar det valda och en streckad linje till huset
+  som tar solen.
+
+Från 960 px (och på liggande telefon): panel till vänster, karta till höger,
+tidsdockan svävar över kartan. Förslagen och listan syns då samtidigt.
+
+Panelen ska alltid lämna en bit karta synlig, utom i listan. Det som ska synas
+på kartan centreras i den del som inte täcks (`setInsets()`).
 
 **Minsta träffyta är 44 px** (`--touch`).
 
-Listan visar 24 kort i taget, "Visa 24 till" laddar fler.
+## Shape & Depth
 
-## Elevation & Depth
-
-**The Flat Paper Rule.** Lyft med ljusare yta eller guldram, aldrig
-`box-shadow`-blur.
-
-## Shapes
-
-3px radie (`--radius`) överallt, även på chips. Ramar 1px; fokus och markerat
-kort 2px guld.
+Ramar 2 px bläck runt allt som ligger på kartan, 1 px `--color-line` mellan
+rader. Inga skuggor eller gradienter i gränssnittet: på den här sidan betyder
+skugga skugga.
 
 ## Components
 
-- **Ikoner:** egna SVG i 16×16 med samma linjestil, `src/icons.js`. Alltid
-  dekorativa; text eller `aria-label` säger vad de gör. Inga emoji.
-- **Tidspanel:** datumstegrare, stort klockslag, "Nu" (guldram, guldfylld när
-  appen följer klockan), dagskurva.
-- **Dagskurva:** guldyta för hur många ställen som har sol över dagen, grått
-  för SMHI:s moln ovanpå, tidsreglaget ligger i kurvan.
-- **Chips:** `button.chip` med ikon och `aria-pressed`. Rullar i sidled på
-  mobil, radbryts på bred skärm.
-- **Kort:** statusikon, namn och fakta, till höger "Sol till 18:40" /
-  "Sol från 16:20" och tid kvar. Under dem en **dagsremsa** (5 px): guld där
-  det är sol, vitt streck vid vald tid. Ingen färgad vänsterkant.
-- **Detaljdel:** varför sol/skugga, dagens soltider, moln, öppettider,
-  alkohol, hur säkert läget är, knappar, "Stämmer det?".
-- **Karta** (`mapView.js`): gatunamn, vatten, parker, verkliga skuggor,
-  nyp-zoom. Ihålig prick = uteservering ej bekräftad, nedtonad = stängt.
-- **Skuggvy** (`isoHero.js`): isometrisk vy av husen runt valt ställe.
+- **Prick:** gul eller blå med bläckkant. Vit mitt = uteserveringen är inte
+  bekräftad. Nedtonad = stängt. Samma prick i listan.
+- **Nål:** 32 px med nummer 1–3. Ligger de för tätt knuffas de isär.
+- **Rad:** namn, uppgifter, "till 20:30" eller "från 16:20". Det som är osäkert
+  skrivs ut på raden och kortas aldrig av.
+- **Besked:** gul eller blå ruta med "Sol till 19:05" och varför det tar slut.
+- **Dagsremsa:** soluppgång till solnedgång, gult och blått, streck vid vald tid.
+- **Tidsdocka:** klockslag, datum, "Nu" (fylld när appen följer klockan),
+  reglage från soluppgång till solnedgång, molnprognos.
+- **Ikoner:** egna SVG i 16×16, `src/icons.js`. Alltid dekorativa. Inga emoji.
 
 ## Do's and Don'ts
 
-- **Do** skriva ut mätvärdena ("42 m bort", solhöjd, klockslag).
-- **Do** hålla karta och skuggvy bundna till samma byggnader och höjder som
-  horisontprofilen.
-- **Do** säga när något är gissat (läge, uteservering, träd).
-- **Don't** lägga färgad `border-left`/`border-right` tjockare än 1px på kort.
-- **Don't** använda emoji som ikoner; lägg till en form i `src/icons.js`.
-- **Don't** lägga till mjuka skuggor.
-- **Don't** styla om `taggning.html` via denna fil.
+- **Do** skriva ut mått ("75 m bort", klockslag) och säga när något är gissat.
+- **Do** hålla kartan bunden till samma hus och höjder som horisontprofilen.
+- **Do** låta varje steg från kartan gå att backa med telefonens bakåtknapp.
+- **Don't** öppna med en lång lista.
+- **Don't** använda gult eller blått som ren dekoration.
+- **Don't** styla om `taggning.html` via den här filen.

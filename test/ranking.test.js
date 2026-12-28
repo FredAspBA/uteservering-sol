@@ -1,23 +1,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rank, searchKey } from "../src/ranking.js";
-import { cloudBand, curvePath, sliderRange } from "../src/curve.js";
-import { verdict } from "../src/card.js";
+import { groupOf, matches, pickTop, searchKey, sorted } from "../src/ranking.js";
+import { cloudGradient, hourMarks, positionIn, sliderRange, sunGradient } from "../src/timeline.js";
+import { verdict } from "../src/place.js";
+import { metaText, timeText } from "../src/rows.js";
 
-const entry = (name, { left = 0, status = left ? "sun" : "shade", next = null, distance = null, open = null, favorite = false, leafShade = 0, ...venue } = {}) => ({
-  venue: { id: name, name, source: "fasad", outdoorSource: "osm", ...venue },
-  moment: { status, left, next, until: null },
+const entry = (name, { left = 0, stay = left, status = left ? "sun" : "shade", next = null, distance = null, open = null, favorite = false, leafShade = 0, ...venue } = {}) => ({
+  venue: { id: name, name, source: "fasad", outdoorSource: "osm", x: 0, y: 0, ...venue },
+  moment: { status, left, stay, next, until: null },
   distance,
   open,
   favorite,
   leafShade,
   search: searchKey(name),
 });
-const names = (entries, options = {}) => rank(entries, { filters: new Set(), query: "", sort: "best", ...options }).map((e) => e.venue.name);
-
-test("bäst just nu: sol först, sedan sol senare, sist ingen sol", () => {
-  assert.deepEqual(names([entry("aldrig"), entry("senare", { next: [900, 960] }), entry("nu", { left: 60 })]), ["nu", "senare", "aldrig"]);
-});
+const names = (list) => list.map((e) => e.venue.name);
+const best = (list) => names(sorted(list, "best"));
+const found = (list, { query = "", filters = [] } = {}) => names(list.filter((e) => matches(e, new Set(filters), searchKey(query))));
 
 test("stängda, obekräftade och osäkra ställen hamnar efter säkra", () => {
   const list = [
@@ -26,60 +25,95 @@ test("stängda, obekräftade och osäkra ställen hamnar efter säkra", () => {
     entry("osäkert läge", { left: 300, source: "osaker" }),
     entry("säker", { left: 60 }),
   ];
-  assert.equal(names(list)[0], "säker");
-  assert.equal(names(list).at(-1), "stängd");
-  assert.equal(names(list, { sort: "longest" }).at(-1), "osäkert läge");
+  assert.equal(best(list)[0], "säker");
+  assert.equal(best(list).at(-1), "stängd");
 });
 
 test("ett ställe under träd hamnar efter ett öppet", () => {
   const list = [entry("under träden", { left: 300, leafShade: 90 }), entry("lite träd", { left: 90, leafShade: 20 }), entry("öppet", { left: 60 })];
-  assert.deepEqual(names(list), ["lite träd", "öppet", "under träden"]);
-  assert.deepEqual(names(list, { sort: "longest" }), ["lite träd", "öppet", "under träden"]);
+  assert.deepEqual(best(list), ["lite träd", "öppet", "under träden"]);
 });
 
 test("nära mig: ett säkert ställe får ligga lite längre bort", () => {
   const list = [entry("osäkert nära", { left: 60, distance: 100, outdoorSource: undefined }), entry("säkert", { left: 60, distance: 300 }), entry("långt", { left: 60, distance: 900 })];
-  assert.deepEqual(names(list), ["säkert", "osäkert nära", "långt"]);
-  assert.deepEqual(names(list, { sort: "nearest" }), ["osäkert nära", "säkert", "långt"]);
+  assert.deepEqual(names(sorted(list, "near")), ["säkert", "osäkert nära", "långt"]);
+});
+
+test("grupperna i listan går efter hur länge solen stannar", () => {
+  assert.equal(groupOf(entry("a", { left: 120 })), "long");
+  assert.equal(groupOf(entry("b", { left: 119 })), "short");
+  // Mycket sol totalt i dag, men strax skugga: hör inte hemma i den första.
+  assert.equal(groupOf(entry("c", { left: 300, stay: 20 })), "short");
+  assert.equal(groupOf(entry("d", { next: [900, 960] })), "later");
+  assert.equal(groupOf(entry("e")), "none");
+});
+
+test("de tre nålarna sprids ut, men fylls på när det är tätt", () => {
+  const list = [entry("ett", { x: 0 }), entry("granne", { x: 10 }), entry("två", { x: 100 }), entry("tre", { x: 200 }), entry("fyra", { x: 300 })];
+  assert.deepEqual(names(pickTop(list)), ["ett", "granne", "två"]);
+  assert.deepEqual(names(pickTop(list, { spread: 50 })), ["ett", "två", "tre"]);
+  assert.deepEqual(names(pickTop(list.slice(0, 3), { spread: 50 })), ["ett", "två", "granne"]);
+  assert.deepEqual(pickTop([]), []);
+});
+
+test("det som är osäkert skrivs ut på raden", () => {
+  const text = metaText(entry("a", { left: 60, distance: 123, type: "pub", street: "Lilla Torg", open: { open: false }, outdoorSource: undefined, source: "osaker", leafShade: 80 }));
+  assert.equal(text, "120 m, Pub, Lilla Torg, stängt, uteservering ej bekräftad, osäkert läge, mycket lövskugga");
+  assert.equal(metaText(entry("b", { left: 60, type: "bar" })), "Bar");
+  assert.equal(timeText(entry("c", { next: [980, 1000] })), "från 16:20");
+  assert.equal(timeText(entry("d")), "");
 });
 
 test("filter och sökning gäller samtidigt", () => {
   const list = [entry("Café Rost", { left: 60, alcohol: "yes" }), entry("Café Mån", { alcohol: "yes" }), entry("Bar Rost", { left: 60 })];
-  assert.deepEqual(names(list, { query: "cafe", filters: new Set(["sun"]) }), ["Café Rost"]);
-  assert.deepEqual(names(list, { query: "rost caf" }), ["Café Rost"]);
-  assert.deepEqual(names(list, { filters: new Set(["alcohol"]), sort: "name" }), ["Café Mån", "Café Rost"]);
-  assert.deepEqual(names(list, { filters: new Set(["open"]) }), []); // okända tider räknas inte som öppet
+  assert.deepEqual(found(list, { query: "cafe" }), ["Café Rost", "Café Mån"]);
+  assert.deepEqual(found(list, { query: "rost caf" }), ["Café Rost"]);
+  assert.deepEqual(found(list, { query: "rost", filters: ["alcohol"] }), ["Café Rost"]);
+  assert.deepEqual(found(list, { filters: ["open"] }), []); // okända tider räknas inte som öppet
 });
 
-test("kurvan visar andelen ställen med sol", () => {
-  const range = { from: 600, to: 700 };
-  const heights = curvePath([{ intervals: [[620, 660]] }, { intervals: [[640, 700]] }], range)
-    .match(/L[\d.]+ [\d.]+/g)
-    .slice(0, 11)
-    .map((p) => 100 - Number(p.split(" ")[1]));
-  const at = (minutes) => heights[(minutes - range.from) / 10];
-  assert.equal(at(610), 0);
-  assert.equal(at(620), 48); // ett av två
-  assert.equal(at(650), 96); // båda
-  assert.equal(at(670), 48);
-});
-
-test("reglaget täcker hela dagen, och moln utan prognos ritas inte", () => {
+test("reglaget går från soluppgång till solnedgång", () => {
+  assert.deepEqual(sliderRange("2026-06-18"), { from: 260, to: 1315 });
   for (const day of ["2026-06-21", "2026-12-21"]) {
     const { from, to } = sliderRange(day);
-    assert.ok(from % 30 === 0 && to % 30 === 0 && from < to);
+    assert.ok(from % 5 === 0 && to % 5 === 0 && from < to);
   }
-  const range = { from: 600, to: 750 };
-  assert.deepEqual(cloudBand(range, () => null), []);
-  const band = cloudBand(range, () => 0);
-  assert.equal(band.length, 3);
-  assert.ok(Math.abs(band.reduce((sum, b) => sum + b.w, 0) - 1000) < 1e-6);
+  const range = { from: 600, to: 700 };
+  assert.equal(positionIn(range, 625), 25);
+  assert.equal(positionIn(range, 1200), 100);
+  assert.deepEqual(hourMarks({ from: 520, to: 940 }).map((m) => m.hour), [9, 12, 15]);
 });
 
-test("kortets besked i alla lägen", () => {
-  const say = (moment) => verdict({ moment }, 600);
-  assert.deepEqual(say({ status: "sun", until: 730 }), { title: "Sol till 12:10", detail: "2 h 10 min kvar" });
-  assert.deepEqual(say({ status: "shade", next: [700, 800] }), { title: "Sol från 11:40", detail: "till 13:20" });
-  assert.equal(say({ status: "shade", next: null }).title, "Skugga");
-  assert.equal(say({ status: "night", next: null }).title, "Mörkt");
+test("dagsremsan är gul precis när det är sol", () => {
+  const range = { from: 600, to: 700 };
+  assert.equal(sunGradient([], range, "gul"), "none");
+  assert.equal(sunGradient([[620, 650]], range, "gul"), "linear-gradient(to right, transparent 20%, gul 20%, gul 50%, transparent 50%)");
+});
+
+test("moln utan prognos ritas inte", () => {
+  const range = { from: 600, to: 720 };
+  assert.equal(cloudGradient(range, () => null), null);
+  assert.equal(cloudGradient(range, (m) => (m === 600 ? 100 : 0)), "linear-gradient(to right, rgb(255, 196, 0) 0%, rgb(141, 151, 181) 50%, rgb(141, 151, 181) 100%)");
+});
+
+test("beskedet i alla lägen", () => {
+  const say = (moment, o) => verdict({ moment }, o);
+  const house = (own, extra) => ({ own, distance: 42.6, building: { name: null, street: "Skolgatan", ...extra } });
+  const sun = { status: "sun", until: 730, stay: 130 };
+  assert.deepEqual(say(sun, { nextBlocker: house(false) }), { title: "Sol till 12:10", detail: "2 h 10 min kvar. Sedan skuggar ett hus på Skolgatan, 43 m bort." });
+  assert.match(say(sun, { nextBlocker: house(true) }).detail, /Sedan skuggar det egna huset\.$/);
+  assert.match(say(sun).detail, /Sedan kommer skuggan\.$/); // husen är inte laddade än
+  assert.match(say(sun, { nextBlocker: house(false), sunset: 740 }).detail, /Sedan går solen ner\.$/);
+  assert.deepEqual(say({ status: "shade", next: [700, 800] }, { blocker: house(false, { name: "Rådhuset" }) }), {
+    title: "Skugga till 11:40",
+    detail: "Skuggas av Rådhuset, 43 m bort. Sedan sol i 1 h 40 min.",
+  });
+  assert.equal(say({ status: "shade", next: null }).title, "Ingen mer sol i dag");
+  assert.equal(say({ status: "shade", next: null }, { today: false }).title, "Ingen mer sol den dagen");
+  assert.equal(say({ status: "night", next: [540, 600] }).title, "Sol från 09:00");
+  assert.deepEqual(say({ status: "night", next: null }, { tomorrow: [[600, 660], [700, 760]] }), {
+    title: "Solen är nere",
+    detail: "I morgon är det sol 10:00–11:00 och 11:40–12:40.",
+  });
+  assert.match(say({ status: "night", next: null }).detail, /når solen inte hit/);
 });

@@ -11,7 +11,7 @@
 // import-satserna och "data/app/….json"-strängarna. En vanlig deploy kräver
 // därför ingen ändring här. Höj VERSION bara om en font eller ikon byts ut.
 
-const VERSION = "v1";
+const VERSION = "v2";
 const PREFIX = "uteservering-"; // cachelagret delas av hela github.io-domänen
 const META = `${PREFIX}meta`;
 const STATIC = `${PREFIX}static-${VERSION}`;

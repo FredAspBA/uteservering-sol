@@ -36,17 +36,18 @@ export function sunIntervals(horizon, day) {
 
 /**
  * Läget vid en viss minut.
- * @returns {{status: "sun"|"shade"|"night", until: number|null, next: number[]|null, left: number}}
+ * @returns {{status: "sun"|"shade"|"night", until: number|null, stay: number, next: number[]|null, left: number}}
  *   until: när solen försvinner (bara vid "sun")
+ *   stay:  minuter tills dess, 0 när det inte är sol
  *   next:  nästa soltid [från, till] samma dag (bara när det inte är sol)
  *   left:  soltid kvar i dag, i minuter
  */
 export function momentIn(intervals, sun, minutes) {
   const current = intervals.find(([a, b]) => minutes >= a && minutes < b);
   const left = intervals.reduce((sum, [a, b]) => sum + Math.max(0, b - Math.max(a, minutes)), 0);
-  if (current) return { status: "sun", until: current[1], next: null, left };
+  if (current) return { status: "sun", until: current[1], stay: current[1] - minutes, next: null, left };
   const next = intervals.find(([a]) => a > minutes) ?? null;
-  return { status: sun.altitudeDeg <= 0 ? "night" : "shade", until: null, next, left };
+  return { status: sun.altitudeDeg <= 0 ? "night" : "shade", until: null, stay: 0, next, left };
 }
 
 /** Har träden löv? Ungefär maj till och med oktober i Malmö. */

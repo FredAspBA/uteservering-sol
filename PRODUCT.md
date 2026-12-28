@@ -35,7 +35,7 @@ hur länge solen stannar. Var gästerna sitter är oftast en uppskattning.
 
 ## Operating Context
 
-- Statisk, installerbar webbapp (karta, isometrisk skuggvy och lista), ingen
+- Statisk, installerbar webbapp (karta med tre förslag, och lista), ingen
   backend. Data hämtas månadsvis av GitHub Actions (Geofabrik/OSM + Malmö
   stads register), räknas om till `data/app/*.json` och testas före commit.
 - Hostas gratis på GitHub Pages, deploy = push till `main`.
@@ -54,8 +54,8 @@ hur länge solen stannar. Var gästerna sitter är oftast en uppskattning.
   parasoller och markhöjd räknas inte.
 - Byggnadshöjd är för ~80 % en uppskattning (typmedian → grannskapsmedian →
   15 m). Overture/LiDAR utvärderade och avfärdade (NO-GO).
-- Molnprognos från SMHI inom prognosfönstret: i statusraden, ovanpå
-  dagskurvan och i kortet vid sol.
+- Molnprognos från SMHI inom prognosfönstret: vid tidsreglaget, och för det
+  valda stället när det är sol.
 - Alkoholfilter, baserat på OSM-taggar + Malmö stads register.
 - Firebase `/votes` är append-only och oläsbar utifrån; `/tagging` är
   avsiktligt läs-/skrivbar utan inloggning men strikt fältvaliderad och

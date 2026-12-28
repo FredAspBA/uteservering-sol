@@ -169,3 +169,13 @@ Klart arbete, flyttat ordagrant ur `CLAUDE.md`. Gäller inte som instruktioner.
   gällde kod som inte finns kvar. 22 ställen med två lika nära fasader bytte
   gissad plats, träffsäkerheten är oförändrad (fas 7).
 - Tester (`npm test`) och `test.yml`.
+
+## 2026-12-28: kartan först
+
+- Ny design ("riktning A" av tre skisser): kartan fyller skärmen, tre förslag
+  i en panel, resten i en lista med hopfällbara grupper. Gult och blått på vitt
+  i stället för svart och guld, Familjen Grotesk i stället för IBM Plex.
+- Borttaget: isometriska skuggvyn (`isoHero.js`), dagskurvan och
+  sorteringsmenyn. Kartan visar i stället vilket hus som tar solen.
+- Nytt: bakåtknappen stänger panelen, positionen hämtas direkt för den som
+  redan gett lov, "Minst 1 h sol".
