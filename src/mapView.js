@@ -90,9 +90,9 @@ export function createMapView(canvas, { onSelect = () => {} } = {}) {
     requestRender();
   }
 
-  /** Kör nu, eller så fort kartan har fått en storlek. */
+  /** Kör nu, eller så fort kartan syns och har en storlek. */
   function sized(fn) {
-    if (view.s) fn();
+    if (view.s && surface.w) fn();
     else whenSized = fn;
   }
 
@@ -147,7 +147,7 @@ export function createMapView(canvas, { onSelect = () => {} } = {}) {
     spare = null;
     const make = () => newCanvas(w * dpr, h * dpr);
     const canvases = old?.w === w && old.h === h && old.dpr === dpr ? old : { ground: make(), shade: make(), top: make() };
-    return { x: view.x, y: view.y, s: view.s, w, h, dpr, ground: canvases.ground, shade: canvases.shade, top: canvases.top, shadeSun: null, textBoxes: [] };
+    return { x: view.x, y: view.y, s: view.s, w, h, dpr, ground: canvases.ground, shade: canvases.shade, top: canvases.top, shadeSun: null, textBoxes: [], areaNames: [] };
   }
 
   /**
@@ -196,10 +196,13 @@ export function createMapView(canvas, { onSelect = () => {} } = {}) {
   // ---------- En bildruta ----------
 
   function draw(ctx, w, h, dpr, now) {
-    if (!view.s) {
-      setView(view.x, view.y, scaleFor(START.radius));
-      whenSized?.();
+    if (!view.s) setView(view.x, view.y, scaleFor(START.radius));
+    if (whenSized) {
+      whenSized();
       whenSized = null;
+      // Ingen såg var kartan stod innan, så hoppa direkt.
+      if (motion) setView(motion.to.x, motion.to.y, motion.to.s);
+      motion = null;
     }
     stepMotion(now);
     updateLayer(dpr);
@@ -386,7 +389,29 @@ export function createMapView(canvas, { onSelect = () => {} } = {}) {
       ctx.stroke();
       drawDot(focus.item, focus.x, focus.y, fr);
     }
-    drawVenueNames(ctx, visible, focus, r, w, h);
+    drawNames(ctx, visible, focus, r, w, h);
+  }
+
+  function drawAreaNames(ctx, names) {
+    const boxes = new Boxes();
+    for (const { box } of names.values()) boxes.add(box);
+    ctx.font = AREA_FONT(theme);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = theme.bg;
+    ctx.fillStyle = theme.muted;
+    spaced(ctx, "1.5px");
+    for (const { text, x, y, half } of layer.areaNames) {
+      const [sx, sy] = [screenX(x), screenY(y)];
+      const box = [sx - half, sy - 7, sx + half, sy + 7];
+      if (boxes.hits(box)) continue;
+      ctx.globalAlpha = 0.8;
+      ctx.strokeText(text, sx, sy);
+      ctx.globalAlpha = 1;
+      ctx.fillText(text, sx, sy);
+    }
+    spaced(ctx, "0px");
   }
 
   const measured = new Map();
@@ -404,9 +429,8 @@ export function createMapView(canvas, { onSelect = () => {} } = {}) {
     return m;
   }
 
-  function drawVenueNames(ctx, visible, focus, r, w, h) {
+  function drawNames(ctx, visible, focus, r, w, h) {
     const showAll = view.s >= NAMES_FROM;
-    if (!showAll && !focus) return;
     ctx.font = `500 ${NAME_PX}px ${theme.sans}`;
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
@@ -431,20 +455,21 @@ export function createMapView(canvas, { onSelect = () => {} } = {}) {
         const outside = box[0] < 0 || box[2] > w || box[1] < 0 || box[3] > h;
         if (outside || boxes.hits(box)) continue;
         boxes.add(box);
-        placed.set(v.item.id, { side, text, x, y, item: v.item });
+        placed.set(v.item.id, { side, text, x, y, box, item: v.item });
         return;
       }
       if (mustShow) {
         const [x, y] = sides.right;
-        boxes.add([x, y - 8, x + width, y + 8]);
-        placed.set(v.item.id, { side: "right", text, x, y, item: v.item });
+        const box = [x, y - 8, x + width, y + 8];
+        boxes.add(box);
+        placed.set(v.item.id, { side: "right", text, x, y, box, item: v.item });
       }
     };
 
+    for (const { x, y } of visible) boxes.add([x - r, y - r, x + r, y + r]);
     if (focus) place(focus, Math.max(r, 5) + 3, true);
     if (showAll) {
       boxes.add([0, h - 34, 110, h]); // skalstrecket
-      for (const { x, y } of visible) boxes.add([x - r, y - r, x + r, y + r]);
       if (layer && Math.abs(layer.s / view.s - 1) < 1e-6) {
         const ox = screenX(layer.x);
         const oy = screenY(layer.y);
@@ -465,6 +490,7 @@ export function createMapView(canvas, { onSelect = () => {} } = {}) {
       ctx.fillStyle = item.id === focusId || item.status === "sun" ? theme.ink : theme.muted;
       ctx.fillText(text, x, y);
     }
+    if (layer?.areaNames.length) drawAreaNames(ctx, placed);
     shownNames = new Map([...placed].map(([id, p]) => [id, p.side]));
     shownScale = view.s;
   }
@@ -554,11 +580,13 @@ export function createMapView(canvas, { onSelect = () => {} } = {}) {
 
   canvas.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    // Döljs kartan mitt i en gest kommer aldrig något pointerup.
+    if (e.isPrimary) pointers.clear();
     canvas.setPointerCapture(e.pointerId);
     stopMotion();
     pointers.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
     const m = middle();
-    gesture = { ...m, startX: m.x, startY: m.y, moved: pointers.size > 1 || Boolean(gesture?.moved), track: [] };
+    gesture = { ...m, startX: m.x, startY: m.y, moved: pointers.size > 1, track: [] };
   });
 
   canvas.addEventListener("pointermove", (e) => {
@@ -969,7 +997,7 @@ function* paintLayer(layer, city, venues, sun, theme) {
     const [vx, vy] = [(v.x - layer.x) * s, (layer.y - v.y) * s];
     if (Math.abs(vx) < w && Math.abs(vy) < h) dots.add([vx - 4, vy - 4, vx + 4, vy + 4]);
   }
-  if (s < 0.4) paintAreaNames(top, layer, city, theme, taken, dots);
+  if (s < 0.4) placeAreaNames(top, layer, city, theme, taken, dots);
   yield* paintStreetNames(top, layer, city.namedStreets.query(...area), theme, taken, dots);
 }
 
@@ -1010,14 +1038,15 @@ function* inBatches(ctx, list, paint) {
   yield;
 }
 
-function paintAreaNames(ctx, layer, city, theme, taken, dots) {
-  ctx.font = `600 ${layer.s < 0.06 ? 10 : 12}px ${theme.sans}`;
-  if ("letterSpacing" in ctx) ctx.letterSpacing = "1.5px";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = theme.bg;
-  ctx.fillStyle = theme.muted;
+const AREA_FONT = (theme) => `600 11px ${theme.sans}`;
+const spaced = (ctx, px) => {
+  if ("letterSpacing" in ctx) ctx.letterSpacing = px;
+};
+
+/** Var stadsdelarnas namn ska stå. De ritas ovanpå prickarna, se drawAreaNames(). */
+function placeAreaNames(ctx, layer, city, theme, taken, dots) {
+  ctx.font = AREA_FONT(theme);
+  spaced(ctx, "1.5px");
   for (const label of city.labels) {
     const text = label.name.toUpperCase();
     const x = (label.x - layer.x) * layer.s;
@@ -1026,18 +1055,15 @@ function paintAreaNames(ctx, layer, city, theme, taken, dots) {
     // aldrig så långt att namnet hamnar på en annan stadsdel.
     const spots = [0, 14, -14, 28, -28, 42, -42].filter((dy) => Math.abs(dy) < 300 * layer.s).map((dy) => {
       const y = (layer.y - label.y) * layer.s + dy;
-      const box = [x - half - 3, y - 9, x + half + 3, y + 9];
+      const box = [x - half - 3, y - 8, x + half + 3, y + 8];
       return { y, box, cost: dots.count(box) + Math.abs(dy) / 20 };
     });
-    const { y, box } = spots.reduce((a, b) => (b.cost < a.cost ? b : a));
-    if (taken.hits(box)) continue;
+    const { y, box, cost } = spots.reduce((a, b) => (b.cost < a.cost ? b : a));
+    if (cost > 12 || taken.hits(box)) continue;
     taken.add(box);
-    ctx.globalAlpha = 0.6;
-    ctx.strokeText(text, x, y);
-    ctx.globalAlpha = 1;
-    ctx.fillText(text, x, y);
+    layer.areaNames.push({ text, x: label.x, y: layer.y - y / layer.s, half });
   }
-  if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+  spaced(ctx, "0px");
 }
 
 function* paintStreetNames(ctx, layer, streets, theme, taken, dots) {

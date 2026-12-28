@@ -2,7 +2,7 @@
 // delarna: listan (card.js, ranking.js), kartan (mapView.js), skuggvyn
 // (isoHero.js) och dagskurvan (curve.js).
 
-import { createCard, cardDetail, meters, verdict } from "./card.js";
+import { cardDetail, createCard, meters, verdict } from "./card.js";
 import { loadCity } from "./city.js";
 import { addDays, formatDay, hhmm, malmoDate, malmoTime, weekday } from "./clock.js";
 import { fetchTagging } from "./cloud.js";
@@ -365,7 +365,7 @@ function renderHero() {
   $("hero-caption").hidden = !e;
   if (e) {
     const v = verdict(e, state.minutes);
-    $("hero-caption").replaceChildren(h("strong", {}, e.venue.name), ` ${v.title}, ${v.detail}`);
+    $("hero-caption").replaceChildren(h("strong", {}, e.venue.name), `: ${v.title}, ${v.detail}`);
   }
   if (view === "iso") {
     if (e) iso.render({ sun, status: e.moment.status, blocker: blockerOf(e)?.building ?? null });

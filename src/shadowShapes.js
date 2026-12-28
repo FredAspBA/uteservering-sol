@@ -130,7 +130,6 @@ export function traceShadow(ctx, rings, dx, dy) {
 const COLORS = {
   bg: ["--color-bg", "#141412"],
   surface: ["--color-surface", "#1d1d1a"],
-  border: ["--color-surface-border", "#3c3c35"],
   ink: ["--color-ink", "#f4f3ec"],
   muted: ["--color-ink-muted", "#a8a79c"],
   sun: ["--color-sun", "#d4af37"],
