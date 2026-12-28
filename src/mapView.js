@@ -9,8 +9,8 @@ import { buildGrid } from "./geo.js";
 import { createSurface, prefersReducedMotion, readTheme, shadowOffset, shadowSlope, solidRings, traceRings, traceShadow } from "./shadowShapes.js";
 
 const START = { x: 1420, y: 1000, radius: 1000 }; // Gamla staden–Möllevången
-const MIN_RADIUS_M = 60;
-const MAX_RADIUS_M = 9000;
+const MIN_RADIUS_M = 25; // ett kvarter, så att prickar bredvid varandra går att skilja åt
+const MAX_RADIUS_M = 6000;
 
 // Vid den här skalan (bildpunkter per meter) börjar skuggorna synas.
 const SHADOW_FROM = 0.1;

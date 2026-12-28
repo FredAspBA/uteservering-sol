@@ -34,9 +34,9 @@ Prioriterat överst. Bocka av / ta bort rader när de är gjorda.
 - [ ] **Lägg till saknade ställen i OSM** (inte blockerande). 131 ställen
       kommer bara ur Malmö stads register och har ungefärlig position. De
       blir vanliga ställen vid nästa datasynk när de lagts in i OSM.
-- [ ] **Prova på en riktig telefon** (iPhone/Safari och gärna Android), och i
-      Firefox. Mest kartans nypzoom och hur mjukt den ritas. Provat
-      2026-12-28 med simulerad touch i Chrome, inte på en fysisk skärm.
+- [ ] **Prova den nya kartan på en riktig telefon** (iPhone/Safari och gärna
+      Android), och i Firefox. Fredrik provade nypzoomen i den förra kartan
+      2026-12-28. Den nya är bara provad med simulerad touch i Chrome.
 - [ ] **Löpande:** kontrollera att "Dölj i appen" / "Uteservering: Nej"
       döljer rätt ställen, och håll `data/geocode-cache.json` med.
 
@@ -151,7 +151,7 @@ Kartans skuggor räknar med husets höjd minus 1 m (gästen sitter), samma som
 `horizon.js`. Ändras det ena måste det andra ändras, annars säger kartan och
 listan olika.
 
-Kartan öppnar på 1000 m och behåller zoomen när ett ställe väljs: bara
+Kartan öppnar på 1000 m, zoomar mellan 25 och 6000 m och behåller zoomen när ett ställe väljs: bara
 mittpunkten flyttas (beslut 2026-12-28).
 
 ## Prestanda
