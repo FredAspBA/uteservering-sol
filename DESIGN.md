@@ -67,6 +67,7 @@ med reservvärden där).
 - **Guld** (`--color-sun` `#d4af37`): solen, "Nu"-knappen, fokusram, markerat
   kort, ordmärket. `--color-sun-strong` `#e8c766` används i canvasvyerna.
   `--color-sun-leafy` `#857136` i dagsremsan: sol som löv troligen skymmer.
+  `--color-sun-part` `#9c8232` i dagskurvan: sol på någon sida av huset.
 - **Koordinatsvart** (`--color-bg` `#141412`) med 40 px guldrutnät (5 %).
 - **Ytor:** `--color-surface` `#1d1d1a`, `--color-surface-raised` `#242420`
   (hover, meddelanden), linjer `--color-surface-border` `#3c3c35`.
@@ -124,18 +125,22 @@ kort 2px guld.
   dekorativa; text eller `aria-label` säger vad de gör. Inga emoji.
 - **Tidspanel:** datumstegrare, stort klockslag, "Nu" (guldram, guldfylld när
   appen följer klockan), dagskurva.
-- **Dagskurva:** guldyta för hur många ställen som har sol över dagen, grått
+- **Dagskurva:** guldyta för hur många ställen som har sol över dagen, dämpat
+  guld ovanpå för dem som bara har sol på någon sida av huset, grått
   för SMHI:s moln ovanpå, tidsreglaget ligger i kurvan.
 - **Chips:** `button.chip` med ikon och `aria-pressed`. Rullar i sidled på
   mobil, radbryts på bred skärm.
 - **Kort:** statusikon, namn och fakta, till höger "Sol till 18:40" /
-  "Sol från 16:20" och tid kvar. Under dem en **dagsremsa** (5 px): guld där
-  det är sol, dämpat guld där löv troligen skymmer den, vitt streck vid vald
-  tid. Ingen färgad vänsterkant.
+  "Sol från 16:20" och tid kvar. Kan serveringen ligga på flera sidor av huset:
+  "Sol på en sida" / "mot Kalendegatan till 18:40". Under dem en **dagsremsa**
+  (5 px): guld där det är sol, dämpat guld där löv troligen skymmer den, halv
+  höjd där det bara gäller någon sida, vitt streck vid vald tid. Ingen färgad
+  vänsterkant.
 - **Detaljdel:** varför sol/skugga, dagens soltider, moln, öppettider,
   alkohol, hur säkert läget är, knappar, "Stämmer det?".
 - **Karta** (`mapView.js`): gatunamn, vatten, parker, verkliga skuggor,
-  nyp-zoom. Ihålig prick = uteservering ej bekräftad, nedtonad = stängt.
+  nyp-zoom. Ihålig prick = uteservering ej bekräftad, nedtonad = stängt, halv
+  guld och halv skugga = sol på någon sida av huset.
 - **Skuggvy** (`isoHero.js`): isometrisk vy av husen runt valt ställe.
 
 ## Do's and Don'ts

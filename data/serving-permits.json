@@ -83,9 +83,9 @@
       "12:00—21:30"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/12455685503",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "273",
@@ -103,9 +103,9 @@
       "11:00—00:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/4356741061",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "65",
@@ -199,9 +199,9 @@
       "11:00—22:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/4195728430",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "2713",
@@ -295,9 +295,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/1838820244",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "729",
@@ -386,9 +386,9 @@
       "11:00—22:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/9576567318",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "735",
@@ -736,9 +736,9 @@
       "11:00—22:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/1670692580",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "2747",
@@ -771,9 +771,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/444855944",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1442",
@@ -788,9 +788,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/10754158043",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1084",
@@ -806,9 +806,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/3393578487",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1508",
@@ -824,9 +824,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/12531657101",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1039",
@@ -898,9 +898,9 @@
       "11:00—00:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/13046495984",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1590",
@@ -934,9 +934,9 @@
       "11:00—22:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/11886736267",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "21",
@@ -1118,9 +1118,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/11920288475",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "230",
@@ -1213,8 +1213,8 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
+    "matchedOsmId": "node/3724579463",
+    "matchConfidence": "similar",
     "resolvesUnknownAlcohol": false
   },
   {
@@ -1270,9 +1270,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/444879772",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1554",
@@ -1288,9 +1288,9 @@
       "11:00—21:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "way/1091108908",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "2685",
@@ -1323,9 +1323,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/11886749193",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1549",
@@ -1341,9 +1341,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/1692398169",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "70",
@@ -1397,9 +1397,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/12854950552",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1290",
@@ -1436,9 +1436,9 @@
       "11:00—03:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/13437731201",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "960",
@@ -1489,9 +1489,9 @@
       "11:00—22:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/13957027521",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1101",
@@ -1508,9 +1508,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/417994872",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "175",
@@ -1597,8 +1597,8 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
+    "matchedOsmId": "node/10233009998",
+    "matchConfidence": "similar",
     "resolvesUnknownAlcohol": false
   },
   {
@@ -1614,9 +1614,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/4037719314",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1405",
@@ -1740,9 +1740,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/1860324502",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "807",
@@ -1796,8 +1796,8 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
+    "matchedOsmId": "node/3734363701",
+    "matchConfidence": "similar",
     "resolvesUnknownAlcohol": false
   },
   {
@@ -1905,9 +1905,9 @@
       "12:00—22:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/8069401270",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "863",
@@ -2030,9 +2030,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/7296715606",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1327",
@@ -2068,9 +2068,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/729620563",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "788",
@@ -2087,9 +2087,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/658079080",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1267",
@@ -2179,9 +2179,9 @@
       "11:00—22:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/7295202486",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "514",
@@ -2255,9 +2255,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/3357939782",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "64",
@@ -2273,8 +2273,8 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
+    "matchedOsmId": "node/2291411031",
+    "matchConfidence": "similar",
     "resolvesUnknownAlcohol": false
   },
   {
@@ -2365,9 +2365,9 @@
       "11:00—22:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/7294847547",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "781",
@@ -2384,9 +2384,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "way/1092638240",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "657",
@@ -2403,9 +2403,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/10754116857",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1127",
@@ -2422,9 +2422,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/9576546414",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "72",
@@ -2456,9 +2456,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "way/1091108899",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "208",
@@ -2510,8 +2510,8 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
+    "matchedOsmId": "node/4560211514",
+    "matchConfidence": "similar",
     "resolvesUnknownAlcohol": false
   },
   {
@@ -2566,9 +2566,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "way/1092638242",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1122",
@@ -2788,9 +2788,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/5608590075",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "18",
@@ -2825,9 +2825,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/12020345518",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1420",
@@ -2937,8 +2937,8 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
+    "matchedOsmId": "node/2261944164",
+    "matchConfidence": "similar",
     "resolvesUnknownAlcohol": false
   },
   {
@@ -3047,9 +3047,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/445842675",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1074",
@@ -3121,9 +3121,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "way/1091108903",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "83",
@@ -3157,9 +3157,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/10729702099",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "121",
@@ -3211,9 +3211,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "way/1092638238",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1214",
@@ -3230,8 +3230,8 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
+    "matchedOsmId": "node/12867024197",
+    "matchConfidence": "similar",
     "resolvesUnknownAlcohol": false
   },
   {
@@ -3249,9 +3249,9 @@
       "12:00—22:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/12803969504",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "109",
@@ -3302,9 +3302,9 @@
       "11:00—21:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "way/1036504127",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1459",
@@ -3467,9 +3467,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "way/1036504141",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "172",
@@ -3523,9 +3523,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/13844120946",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "961",
@@ -3653,8 +3653,8 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
+    "matchedOsmId": "node/10130500627",
+    "matchConfidence": "similar",
     "resolvesUnknownAlcohol": false
   },
   {
@@ -3673,8 +3673,8 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
+    "matchedOsmId": "node/10104474538",
+    "matchConfidence": "similar",
     "resolvesUnknownAlcohol": false
   },
   {
@@ -3827,8 +3827,8 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
+    "matchedOsmId": "node/5368752598",
+    "matchConfidence": "similar",
     "resolvesUnknownAlcohol": false
   },
   {
@@ -3880,9 +3880,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/2293728955",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "2604",
@@ -3916,9 +3916,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/1668870249",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1289",
@@ -3934,9 +3934,9 @@
       "11:00—22:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/7001369712",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "368",
@@ -4030,8 +4030,8 @@
       "11:00—03:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
+    "matchedOsmId": "node/12777860496",
+    "matchConfidence": "similar",
     "resolvesUnknownAlcohol": false
   },
   {
@@ -4069,9 +4069,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/12162330413",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "695",
@@ -4145,9 +4145,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/8214872542",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "2676",
@@ -4221,9 +4221,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/11886420146",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "167",
@@ -4389,8 +4389,8 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
+    "matchedOsmId": "node/1726889285",
+    "matchConfidence": "similar",
     "resolvesUnknownAlcohol": false
   },
   {
@@ -4497,9 +4497,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/11763355712",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1532",
@@ -4517,9 +4517,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/3933039638",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1118",
@@ -4537,8 +4537,8 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
+    "matchedOsmId": "node/3794979825",
+    "matchConfidence": "similar",
     "resolvesUnknownAlcohol": false
   },
   {
@@ -4685,9 +4685,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "way/1093128533",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "86",
@@ -4740,9 +4740,9 @@
       "11:00—22:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/1343176255",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "237",
@@ -4819,9 +4819,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/14246794693",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1371",
@@ -4916,9 +4916,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/10972606031",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "96",
@@ -4934,9 +4934,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/7114802935",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "394",
@@ -5065,9 +5065,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/10130500629",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "276",
@@ -5155,9 +5155,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/10756703252",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1087",
@@ -5486,9 +5486,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/6302279918",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "292",
@@ -5580,9 +5580,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/8078205803",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "52",
@@ -5688,8 +5688,8 @@
       "11:00—03:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
+    "matchedOsmId": "node/444868367",
+    "matchConfidence": "similar",
     "resolvesUnknownAlcohol": false
   },
   {
@@ -5762,9 +5762,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/7283438902",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1307",
@@ -5853,9 +5853,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/2429958196",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1458",
@@ -5890,9 +5890,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/12058822692",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "53",
@@ -6055,9 +6055,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/14338025901",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "360",
@@ -6074,8 +6074,8 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
+    "matchedOsmId": "node/7442016894",
+    "matchConfidence": "similar",
     "resolvesUnknownAlcohol": false
   },
   {
@@ -6184,9 +6184,9 @@
       "11:00—22:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "way/680437995",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "484",
@@ -6221,9 +6221,9 @@
       "11:00—22:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/7442076279",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "321",
@@ -6256,9 +6256,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/4234162772",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "242",
@@ -6292,9 +6292,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/10129165431",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "2673",
@@ -6309,9 +6309,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/12477950694",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1457",
@@ -6328,9 +6328,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "way/1093128537",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1542",
@@ -6422,9 +6422,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/6513056496",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1113",
@@ -6440,9 +6440,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/3745046910",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "190",
@@ -6476,9 +6476,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/444845102",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "855",
@@ -6588,9 +6588,9 @@
       "11:30—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/3986086964",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1430",
@@ -6607,9 +6607,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/9505901462",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "667",
@@ -6754,9 +6754,9 @@
       "11:00—21:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/444870966",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "515",
@@ -6773,9 +6773,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/1399605423",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "335",
@@ -6899,9 +6899,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/5484485172",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1158",
@@ -6957,8 +6957,8 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
+    "matchedOsmId": "node/11640709599",
+    "matchConfidence": "similar",
     "resolvesUnknownAlcohol": false
   },
   {
@@ -6976,8 +6976,8 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
+    "matchedOsmId": "node/4396260398",
+    "matchConfidence": "similar",
     "resolvesUnknownAlcohol": false
   },
   {
@@ -6994,9 +6994,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/4396255810",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1330",
@@ -7051,9 +7051,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/10754158023",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1199",
@@ -7106,9 +7106,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/11179361789",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "41",
@@ -7282,9 +7282,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/444874856",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1435",
@@ -7339,9 +7339,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/13136374980",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1083",
@@ -7505,9 +7505,9 @@
       "11:00—00:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/4037719318",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1268",
@@ -7618,9 +7618,9 @@
       "11:00—02:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/14338020501",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "858",
@@ -7653,9 +7653,9 @@
       "11:00—03:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "way/383042812",
+    "matchConfidence": "strong",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1422",
@@ -7829,9 +7829,9 @@
       "11:00—21:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/11824042335",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "2611",
@@ -7847,9 +7847,9 @@
       "11:00—21:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/3051074370",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "2606",
@@ -7903,9 +7903,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/444880324",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "2728",
@@ -8109,9 +8109,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/1575225594",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1147",
@@ -8219,9 +8219,9 @@
       "11:00—00:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/3357939783",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1551",
@@ -8254,9 +8254,9 @@
       "11:00—22:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/10754158013",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "12",
@@ -8379,9 +8379,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/12477950693",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1329",
@@ -8474,9 +8474,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/4418055890",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1574",
@@ -8657,9 +8657,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/4102273492",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1028",
@@ -8676,9 +8676,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "way/52042017",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "147",
@@ -8805,9 +8805,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/11635574088",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1015",
@@ -8896,9 +8896,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/9763919285",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "2746",
@@ -8950,9 +8950,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/9066324529",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "2740",
@@ -9097,9 +9097,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/13871454744",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1556",
@@ -9148,9 +9148,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/1295856364",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "2734",
@@ -9236,9 +9236,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "way/1091108932",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1220",
@@ -9254,9 +9254,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/5834378328",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "2614",
@@ -9292,8 +9292,8 @@
       "12:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
+    "matchedOsmId": "node/12162331205",
+    "matchConfidence": "similar",
     "resolvesUnknownAlcohol": false
   },
   {
@@ -9345,9 +9345,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/772486928",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "258",
@@ -9364,9 +9364,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/2396232443",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1293",
@@ -9493,9 +9493,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "way/1036504126",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "791",
@@ -9565,9 +9565,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/1670692583",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "1456",
@@ -9584,8 +9584,8 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
+    "matchedOsmId": "node/10752148659",
+    "matchConfidence": "similar",
     "resolvesUnknownAlcohol": false
   },
   {
@@ -9640,8 +9640,8 @@
       "11:00—22:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
+    "matchedOsmId": "node/12330668417",
+    "matchConfidence": "similar",
     "resolvesUnknownAlcohol": false
   },
   {
@@ -9783,9 +9783,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/11872007477",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "753",
@@ -9820,9 +9820,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/1988630832",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "963",
@@ -9913,9 +9913,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/2322901505",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "336",
@@ -9989,9 +9989,9 @@
       "11:00—03:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/2293729033",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "2699",
@@ -10028,9 +10028,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/1855449695",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "279",
@@ -10045,9 +10045,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/1721599298",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "4",
@@ -10081,9 +10081,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/3357955290",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "151",
@@ -10116,9 +10116,9 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/625987389",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "521",
@@ -10153,9 +10153,9 @@
       "11:00—23:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/1399608687",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "384",
@@ -10302,8 +10302,8 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
+    "matchedOsmId": "node/445844567",
+    "matchConfidence": "similar",
     "resolvesUnknownAlcohol": false
   },
   {

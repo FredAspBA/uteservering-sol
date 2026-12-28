@@ -687,8 +687,42 @@ Nu går den till 55,625 och österut till 13,045 (`scripts/lib/area.js`). Det ga
 52 nya OSM-ställen, bl.a. Saltimporten, Mygel och Strand Café, och 6 % fler
 byggnader.
 
-**Vägen framåt:** rita in `leisure=outdoor_seating` i OSM, och samla in
-"Stämmer det?"-svaren (`/votes`).
+**Utökat samma dag: sol per sida av huset, och registret kopplat till fler.**
+
+- *Sidor.* Ligger huset i ett hörn går det inte att veta vilken gata serveringen
+  ligger mot. Nu räknas alla gatusidor som ligger högst 12 m längre
+  bort än den närmaste, och appen säger "Sol på en sida, mot Kalendegatan".
+  490 av 1093 ställen har minst två sidor.
+
+| Kontroll (`npm run validate-seats`) | En sida | Alla sidor |
+|---|---|---|
+| A. Rätt gata är med, utan att se adressen | 83,8 % | 98,0 % (1,71 sidor per ställe) |
+| B. Samma sol/skugga som på 13 inritade ytor | 78,5 % | 84,8 % när sidorna är överens (83,5 % av tiden) |
+
+  B är fortfarande bara 13 ytor. Kl 17 den 20 juni har 571 av 1080 ställen sol
+  på alla sidor och 206 till på någon.
+- *Registret.* Tillstånden kopplades förut bara på exakt namn, eller nästan
+  samma namn nära. Nu räcker det att namnet känns igen på samma adress
+  ("Hollandia"/"Konditori Hollandia"). Vanliga ord som "sushi" och "bistro"
+  räcker inte, och är två ställen lika troliga väljs inget. Alla 42 nya
+  kopplingar är genomlästa.
+
+| | Före | Efter |
+|---|---|---|
+| Ställen i listan | 1116 | 1093 (23 dubbletter bort) |
+| Bara i registret, ungefärligt läge | 131 | 108 |
+| Alkohol okänd | 653 | 617 |
+| Bekräftad uteservering | 517 av 1116 | 510 av 1093 (16 OSM-ställen fler, 23 dubbletter färre) |
+
+- *Vad registret inte kan svara på.* Ställen utan träff visas som "inget
+  serveringstillstånd hittat", inte som nej. Av Fredriks taggade ställen utan
+  träff hade 6 av 29 alkohol. För 36 ställen gäller tillståndet bara inomhus,
+  och det står på kortet. Det är heller inget nej, för en servering utan
+  alkohol behöver inget sådant tillstånd.
+
+**Vägen framåt:** samla in "Stämmer det?"-svaren (`/votes`). Polisens tillstånd
+för uteservering på offentlig plats vore bästa källan för läget, men finns inte
+som öppna data vad vi hittat.
 
 ### Fas 8: träd (2026-12-28)
 

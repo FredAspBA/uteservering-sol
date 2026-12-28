@@ -2,12 +2,12 @@
 // delarna: listan (card.js, ranking.js), kartan (mapView.js), skuggvyn
 // (isoHero.js) och dagskurvan (curve.js).
 
-import { cardDetail, createCard, meters, verdict } from "./card.js";
+import { cardDetail, createCard, lookOf, meters, verdict } from "./card.js";
 import { loadCity } from "./city.js";
 import { addDays, formatDay, hhmm, malmoDate, malmoTime, weekday } from "./clock.js";
 import { fetchTagging } from "./cloud.js";
 import { cloudBand, curvePath, sliderRange } from "./curve.js";
-import { hasLeaves, leafIntervals, momentIn, sunIntervals } from "./day.js";
+import { hasLeaves, leafIntervals, leafUntil, leafyWherever, momentOf, overlap, sunIntervals } from "./day.js";
 import { h, setText } from "./dom.js";
 import { isFavorite, toggleFavorite } from "./favorites.js";
 import { distance, pointInRings, toMeters } from "./geo.js";
@@ -51,7 +51,9 @@ const state = {
   view: "map",
 };
 
-/** @type {Array<import("./ranking.js").Entry & {intervals: number[][], expanded: boolean, card: object|null}>} */
+// sides: soltiderna för varje sida av huset (se Venue.sides), sideLeaves: när löv
+// troligen skymmer där. intervals: sol på minst en sida. everywhere: på alla.
+/** @type {Array<import("./ranking.js").Entry & {sides: number[][][], sideLeaves: number[][][], intervals: number[][], everywhere: number[][], expanded: boolean, card: object|null}>} */
 let entries = [];
 let ranked = [];
 let city = null;
@@ -70,16 +72,19 @@ function setTime(day, minutes, { live = false } = {}) {
   if (newDay) {
     state.range = sliderRange(day);
     for (const e of entries) {
-      e.intervals = sunIntervals(e.venue.horizon, day);
+      e.sides = e.venue.sides.map((s) => sunIntervals(s.horizon, day));
+      e.intervals = overlap(e.sides, 1);
+      e.everywhere = overlap(e.sides, e.sides.length);
       e.leafShade = hasLeaves(day) ? (e.venue.treeShade ?? 0) : 0;
-      e.leaves = leafIntervals(e.venue.leaf, e.intervals, day);
+      e.sideLeaves = e.venue.sides.map((s, i) => leafIntervals(s.leaf, e.sides[i], day));
+      e.leaves = leafyWherever(e.sides, e.sideLeaves);
     }
   }
   state.sun = sunAt(shownDate());
   const wd = weekday(day);
   for (const e of entries) {
-    e.moment = momentIn(e.intervals, state.sun, state.minutes);
-    e.leafUntil = e.leaves.find(([a, b]) => state.minutes >= a && state.minutes < b)?.[1] ?? null;
+    e.moment = momentOf(e.sides, state.sun, state.minutes);
+    e.leafUntil = leafUntil(e.leaves, state.minutes, e.moment);
     e.open = openAt(e.venue.hours, wd, state.minutes);
   }
   renderTime();
@@ -136,14 +141,16 @@ function renderCurve() {
     return node;
   };
   const clouds = cloudBand(range, clearAt);
+  const shown = entries.filter((e) => matches(e, filters, query));
   const svg = $("curve");
   svg.setAttribute("viewBox", "0 0 1000 100");
   svg.replaceChildren(
-    el("path", { class: "curve-area", d: curvePath(entries.filter((e) => matches(e, filters, query)), range) }),
+    el("path", { class: "curve-area is-part", d: curvePath(shown.map((e) => e.intervals), range) }),
+    el("path", { class: "curve-area", d: curvePath(shown.map((e) => e.everywhere), range) }),
     ...clouds.map(({ x, w, opacity }) => el("rect", { class: "curve-cloud", x, y: 0, width: w, height: 100, opacity }))
   );
   setText($("scale-from"), hhmm(range.from));
-  setText($("scale-key"), `Guld: ställen med sol.${clouds.length ? " Grått: moln." : ""}`);
+  setText($("scale-key"), `Guld: sol. Dämpat: på någon sida.${clouds.length ? " Grått: moln." : ""}`);
   setText($("scale-to"), hhmm(range.to));
 }
 
@@ -162,12 +169,16 @@ function renderStatusLine() {
     );
     return;
   }
-  const sunny = entries.filter((e) => e.moment.status === "sun").length;
-  const places = `${sunny} av ${entries.length} ställen`;
+  const sunny = entries.filter((e) => e.moment.status === "sun");
+  const part = sunny.filter((e) => e.moment.part).length;
+  const of = `av ${entries.length} ställen`;
   const sunset = `Solen går ner ${hhmm(light.to)}.`;
   const clouds = cloudText(minutes);
   const overcast = clouds && clearAt(minutes) <= OVERCAST;
-  const text = overcast ? [clouds, `${places} får sol ${when} om det spricker upp.`, sunset] : [`${places} har sol ${when}.`, sunset, clouds];
+  const more = part ? `, och ${part} till på någon sida av huset` : "";
+  const text = overcast
+    ? [clouds, `${sunny.length} ${of} får sol ${when} om det spricker upp.`, sunset]
+    : [`${sunny.length - part} ${of} har sol ${when}${more}.`, sunset, clouds];
   setText(line, text.filter(Boolean).join(" "));
 }
 
@@ -298,13 +309,14 @@ function selectOnMap(id) {
   renderCards();
 }
 
-/** Huset som skymmer, eller null om det är sol, natt eller okänt. */
+/** Huset som skymmer (den första sidan i skugga), eller null om det är sol, natt eller okänt. */
 function blockerOf({ venue, moment }) {
-  if (!city || moment.status !== "shade") return null;
-  const hit = findBlocker(venue.x, venue.y, state.sun, city.buildings);
+  if (!city) return null;
+  const side = venue.sides[moment.sides.findIndex((m) => m.status === "shade")];
+  const hit = side && findBlocker(side.x, side.y, state.sun, city.buildings);
   if (!hit) return null;
   const [x, y] = toMeters(venue.lon, venue.lat);
-  return { ...hit, own: pointInRings(x, y, hit.building.rings) };
+  return { ...hit, own: pointInRings(x, y, hit.building.rings), side: side.label };
 }
 
 function detail(e) {
@@ -334,7 +346,7 @@ function detail(e) {
           e.venue.name,
           at.toISOString(),
           {
-            status: e.moment.status,
+            status: lookOf(e.moment), // "part": Ja betyder sol, Nej skugga
             altitudeDeg: state.sun.altitudeDeg,
             bearingDeg: state.sun.bearingDeg,
             blockerName: blocker ? (blocker.own ? "det egna huset" : (blocker.building.name ?? blocker.building.street ?? undefined)) : undefined,
@@ -379,7 +391,7 @@ function renderHero() {
     $("hero-caption").replaceChildren(h("strong", {}, e.venue.name), `: ${v.title}, ${v.detail}`);
   }
   if (view === "iso") {
-    if (e) iso.render({ sun, status: e.moment.status, blocker: blockerOf(e)?.building ?? null });
+    if (e) iso.render({ sun, statuses: e.moment.sides.map((m) => m.status), blocker: blockerOf(e)?.building ?? null });
     return;
   }
   map.setSun(sun);
@@ -390,7 +402,7 @@ function renderHero() {
       x: venue.x,
       y: venue.y,
       name: venue.name,
-      status: moment.status,
+      status: lookOf(moment),
       uncertain: !venue.outdoorSource,
       dim: open?.open === false,
     }))
@@ -602,7 +614,10 @@ async function init() {
   }
   entries = venues.map((venue) => ({
     venue,
+    sides: [],
     intervals: [],
+    everywhere: [],
+    sideLeaves: [],
     moment: null,
     open: null,
     distance: null,

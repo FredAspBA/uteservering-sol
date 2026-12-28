@@ -246,7 +246,7 @@ serveringstillstånd-register har en `Serveringstyp: Uteservering`-flagga
 på varje ställes detaljsida (`restaurang.malmo.se/.../Show/{id}`) — inte
 publicerad som en fristående lista, men skrapningsbar. Ger en hint i
 taggningslistan för 130 OSM-platser vars `outdoor_seating`-tagg saknas
-(av totalt ~760), plus 131 platser som saknas i OSM helt men visas på
+(av totalt ~760), plus 108 platser som saknas i OSM helt men visas på
 kartan ändå (ungefärlig position). **För de återstående platserna, och
 för exakt position överlag, förblir OSM-taggning
 (`outdoor_seating`) via taggningslistan vägen.**

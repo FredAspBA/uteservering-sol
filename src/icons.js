@@ -5,6 +5,8 @@ const line = (d) => `<path d="${d}" fill="none" stroke="currentColor" stroke-wid
 
 const SHAPES = {
   sun: `<circle cx="8" cy="8" r="3" fill="currentColor"/>${line("M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3 3l1.1 1.1M11.9 11.9L13 13M13 3l-1.1 1.1M4.1 11.9L3 13")}`,
+  // Halva solen: sol på någon sida av huset, men inte på alla.
+  part: `<path d="M8 5a3 3 0 0 0 0 6z" fill="currentColor"/>${line("M8 5a3 3 0 0 1 0 6zM8 1v1.6M8 13.4V15M1 8h1.6M3 3l1.1 1.1M4.1 11.9L3 13")}`,
   shade: `<path d="M2 13C2 6 7 2 14 2c0 7-4 11-10.5 11z" fill="currentColor"/><path d="M3 12.5C6 9 9 6 12 4" stroke="var(--color-surface)" stroke-width="1" fill="none"/>`,
   night: `<path d="M13.5 10A6 6 0 0 1 6 2.5 6 6 0 1 0 13.5 10z" fill="currentColor"/>`,
   cloud: line("M4.5 13a3 3 0 0 1-.3-6A4 4 0 0 1 12 6.2a3.4 3.4 0 0 1-.4 6.8z"),

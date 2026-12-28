@@ -117,3 +117,26 @@ test("ett ställe får högst en yta och ungefärliga lägen får ingen", () => 
   assignSeatings([c], [v("malmo-register/1", 3, 0, "A", { approximate: true })]);
   assert.equal(c.venueId, undefined);
 });
+
+const sidesOf = (seat) => seat.sides.map((s) => s.street);
+
+test("ett hörnhus får en sida per gata, ett hus i raden bara en", () => {
+  const corner = seatPosition(venue(5, 7), cityOf([box(-10, -10, 10, 10, 10)], [north, east]));
+  assert.equal(corner.street, "Norrgatan");
+  assert.deepEqual(sidesOf(corner), ["Östergatan"]);
+  near(assert, corner.sides[0].x, 13, 0.01);
+  const row = seatPosition(venue(0, 7), cityOf([box(-10, -10, 10, 10, 10)], [north]));
+  assert.deepEqual(row.sides, []);
+});
+
+test("en sida långt från stället räknas inte", () => {
+  // 3 m till Norrgatan, 17 m till Södergatan.
+  const seat = seatPosition(venue(0, 7), cityOf([box(-10, -10, 10, 10, 10)], [north, south]));
+  assert.deepEqual(sidesOf(seat), []);
+});
+
+test("adressgatan är första sidan, men den närmaste följer med", () => {
+  const seat = seatPosition(venue(5, 7, { addrStreet: "Östergatan" }), cityOf([box(-10, -10, 10, 10, 10)], [north, east]));
+  assert.equal(seat.street, "Östergatan");
+  assert.deepEqual(sidesOf(seat), ["Norrgatan"]);
+});

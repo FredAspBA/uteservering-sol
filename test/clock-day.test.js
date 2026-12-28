@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { addDays, duration, hhmm, malmoDate, malmoTime, weekday } from "../src/clock.js";
 import { PATH_STEP, sunAt, sunPath, sunTimes } from "../src/sun.js";
-import { momentIn, sunIntervals } from "../src/day.js";
+import { leafUntil, leafyWherever, momentIn, momentOf, overlap, sunIntervals, without } from "../src/day.js";
 import { AZ_FROM, BINS } from "../src/horizon.js";
 
 const clockUrl = new URL("../src/clock.js", import.meta.url).href;
@@ -105,6 +105,47 @@ test("until, next och left stämmer före, under och efter solen", () => {
   assert.deepEqual(momentIn(intervals, up, 660), { status: "shade", until: null, next: [900, 960], left: 60 });
   assert.deepEqual(momentIn(intervals, up, 1000), { status: "shade", until: null, next: null, left: 0 });
   assert.equal(momentIn(intervals, { altitudeDeg: -5 }, 100).status, "night");
+});
+
+test("sol på någon sida och sol på alla sidor", () => {
+  const a = [[600, 700], [900, 960]];
+  const b = [[650, 900]];
+  assert.deepEqual(overlap([a, b], 1), [[600, 960]]);
+  assert.deepEqual(overlap([a, b], 2), [[650, 700]]);
+  assert.deepEqual(overlap([a], 1), a);
+  assert.deepEqual(overlap([[], []], 1), []);
+});
+
+test("löv räknas bara när de skymmer varje sida som har sol", () => {
+  assert.deepEqual(without([[600, 700], [800, 900]], [[650, 660], [690, 820]]), [[600, 650], [660, 690], [820, 900]]);
+  assert.deepEqual(leafyWherever([[[600, 900]]], [[[700, 800]]]), [[700, 800]]);
+  // Den andra sidan har klar sol till 750.
+  assert.deepEqual(leafyWherever([[[600, 900]], [[600, 750]]], [[[700, 800]], []]), [[750, 800]]);
+  assert.deepEqual(leafyWherever([[[600, 900]], []], [[], []]), []);
+});
+
+test("lövskuggan varar aldrig längre än soltiden på kortet", () => {
+  const moment = { status: "sun", until: 1055 };
+  assert.equal(leafUntil([[970, 1205]], 1020, moment), 1055);
+  assert.equal(leafUntil([[970, 1040]], 1020, moment), 1040);
+  assert.equal(leafUntil([[970, 1205]], 960, moment), null);
+  assert.equal(leafUntil([[970, 1205]], 1020, { status: "shade", until: null }), null);
+});
+
+test("läget för flera sidor: part, until, next och snittet av soltiden", () => {
+  const up = { altitudeDeg: 30 };
+  const lists = [[[600, 700]], [[650, 900]]];
+  const at = (minutes) => {
+    const { sides, ...rest } = momentOf(lists, up, minutes);
+    assert.equal(sides.length, 2);
+    return rest;
+  };
+  assert.deepEqual(at(620), { status: "sun", until: 700, next: null, left: 165, part: true, nextSide: -1 });
+  assert.deepEqual(at(660), { status: "sun", until: 700, next: null, left: 140, part: false, nextSide: -1 });
+  assert.deepEqual(at(750), { status: "sun", until: 900, next: null, left: 75, part: true, nextSide: -1 });
+  assert.deepEqual(at(500), { status: "shade", until: null, next: [600, 700], left: 175, part: false, nextSide: 0 });
+  assert.deepEqual(at(950), { status: "shade", until: null, next: null, left: 0, part: false, nextSide: -1 });
+  assert.equal(momentOf(lists, { altitudeDeg: -5 }, 100).status, "night");
 });
 
 for (const day of ["2026-03-29", "2026-10-25"]) {

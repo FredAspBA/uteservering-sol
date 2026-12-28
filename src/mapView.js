@@ -335,7 +335,13 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
       img = newCanvas(half * 2 * dpr, half * 2 * dpr);
       const c = img.getContext("2d");
       c.scale(dpr, dpr);
-      const color = theme[item.status] ?? theme.night;
+      let paint = theme[item.status] ?? theme.night;
+      // Sol på någon sida: halva pricken guld, halva i skuggans färg.
+      if (item.status === "part") {
+        paint = c.createLinearGradient(half - r, 0, half + r, 0);
+        paint.addColorStop(0.5, theme.sun);
+        paint.addColorStop(0.5, theme.shade);
+      }
       // Mörk kant, så att prickar som överlappar går att räkna.
       circle(c, half, half, r + 1.3);
       c.fillStyle = theme.bg;
@@ -345,11 +351,11 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
         circle(c, half, half, r - line / 2);
         if (r > 4) c.setLineDash([r * 0.62, r * 0.38]);
         c.lineWidth = line;
-        c.strokeStyle = color;
+        c.strokeStyle = paint;
         c.stroke();
       } else {
         circle(c, half, half, r);
-        c.fillStyle = color;
+        c.fillStyle = paint;
         c.fill();
       }
       sprites.set(key, img);
@@ -374,10 +380,11 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
       else if (x > -r && x < w + r && y > -r && y < h + r) visible.push({ item, x, y });
     }
     // Sol ovanpå skugga, och inom varje grupp de viktigaste överst.
-    for (const inSun of [false, true]) {
+    const layerOf = { sun: 2, part: 1 };
+    for (const level of [0, 1, 2]) {
       for (let i = visible.length - 1; i >= 0; i--) {
         const { item, x, y } = visible[i];
-        if ((item.status === "sun") !== inSun) continue;
+        if ((layerOf[item.status] ?? 0) !== level) continue;
         ctx.globalAlpha = item.dim ? 0.3 : 1;
         drawDot(item, x, y, r);
       }
@@ -492,7 +499,7 @@ export function createMapView(canvas, { onSelect = () => {}, onZoom = () => {} }
       ctx.globalAlpha = 0.85;
       ctx.strokeText(text, x, y);
       ctx.globalAlpha = 1;
-      ctx.fillStyle = item.id === focusId || item.status === "sun" ? theme.ink : theme.muted;
+      ctx.fillStyle = item.id === focusId || item.status === "sun" || item.status === "part" ? theme.ink : theme.muted;
       ctx.fillText(text, x, y);
     }
     if (layer?.areaNames.length) drawAreaNames(ctx, placed);

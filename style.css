@@ -16,6 +16,7 @@
   --color-sun: #d4af37;
   --color-sun-strong: #e8c766;
   --color-sun-leafy: #857136;
+  --color-sun-part: #9c8232; /* sol på någon sida, i dagskurvan */
   --color-shade: #85acc9;
   --color-night: #8f8f88;
   --color-anomaly: #e2703f;
@@ -256,6 +257,10 @@ h1 {
   fill: var(--color-sun);
 }
 
+.curve-area.is-part {
+  fill: var(--color-sun-part);
+}
+
 .curve-cloud {
   fill: #5d5f60;
 }
@@ -433,6 +438,11 @@ h1 {
   --dot: var(--color-shade);
 }
 
+.dot.part {
+  border: 0;
+  background: linear-gradient(to right, var(--color-sun) 50%, var(--color-shade) 50%);
+}
+
 .dot.hollow {
   background: none;
 }
@@ -565,7 +575,8 @@ h1 {
   border-bottom: 1px solid var(--color-surface-border);
 }
 
-.card[data-status="sun"] {
+.card[data-status="sun"],
+.card[data-status="part"] {
   --status: var(--color-sun);
 }
 
@@ -636,7 +647,7 @@ h1 {
   grid-column: 1 / -1;
   height: 5px;
   margin-top: 0.5rem;
-  background-color: #34342e;
+  background: #34342e bottom / 100% 100% no-repeat;
 }
 
 .card-strip-now {

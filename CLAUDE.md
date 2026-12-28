@@ -27,13 +27,11 @@ Prioriterat överst. Bocka av / ta bort rader när de är gjorda.
       De kommer in med den månatliga `refresh-data.yml`-körningen (kan också
       startas för hand). `npm run fetch-data` är bara reserv, se Datapipeline.
       Verifiera efteråt att de nya värdena syns i appen/listan.
-- [ ] **Rita in uteserveringar i OSM** (`leisure=outdoor_seating`). Det är
-      den säkraste vägen till rätt sol/skugga: bara 18 av 1116 ställen har
-      en inritad yta, resten gissas (se Datapipeline). Samla även in
-      "Stämmer det?"-svar (`/votes`).
-- [ ] **Lägg till saknade ställen i OSM** (inte blockerande). 131 ställen
-      kommer bara ur Malmö stads register och har ungefärlig position. De
-      blir vanliga ställen vid nästa datasynk när de lagts in i OSM.
+- [ ] **Samla in "Stämmer det?"-svar** (`/votes`). De kan visa vilken sida av
+      huset som är rätt. Bara 18 av 1093 ställen har en inritad yta i OSM
+      (`leisure=outdoor_seating`), för resten räknas varje tänkbar sida.
+- [ ] **108 ställen finns bara i Malmö stads register** och har ungefärlig
+      position (inte blockerande).
 - [ ] **Prova den nya kartan på en riktig telefon** (iPhone/Safari och gärna
       Android), och i Firefox. Fredrik provade nypzoomen i den förra kartan
       2026-12-28. Den nya är bara provad med simulerad touch i Chrome.
@@ -64,7 +62,7 @@ Klart arbete står i `docs/historik.md`. Därifrån gäller fortfarande:
 npm install
 npm start               # http://localhost:5500 (inte file://, appen använder fetch)
 npm test                # node --test, körs även i .github/workflows/test.yml
-npm run build-app-data  # bygger data/app/*.json, ~10 s
+npm run build-app-data  # bygger data/app/*.json, ~20 s
 npm run validate-seats  # mäter hur bra sittplatserna gissas
 ```
 Deploy = commit + push till `main` (Pages bygger om automatiskt).
@@ -99,7 +97,7 @@ Sol-appen (`index.html`, `style.css`, `fonts.css`, `fonts/`), se `DESIGN.md`:
 - `scripts/build-app-data.js` — bygger `data/app/`.
   `validate-seat-position.js` — validering.
 - `scripts/lib/` — `seat-position.js` (var gästerna sitter),
-  `venue-horizon.js`, `register-match.js` (dubbletter mot registret),
+  `venue-horizon.js`, `register-match.js` (samma ställe i registret och OSM),
   `tree-shade.js` (andel av solen bakom träd, och när), `city-trees.js`,
   `tree-canopy.js` (laserytor → runda kronor),
   `area.js` (området som hämtas), `named-places.js` (avstånd till en adress),
@@ -138,13 +136,24 @@ npm run build-tagging-list
 npm run build-app-data
 ```
 
-`data/app/venues.json` (~230 kB gz) räcker för listan och all sol/skugga;
+`data/app/venues.json` (~390 kB gz) räcker för listan och all sol/skugga;
 `city.json` (~760 kB gz) är kartan och laddas efteråt.
 
 Sittplatsen (`seat-position.js`): `yta` (inritad `leisure=outdoor_seating`),
 `ute` (punkten ligger redan utomhus), `fasad` (3 m framför fasaden mot
 gatan, adressgatan först), `osaker`. Det egna huset räknas som alla andra.
-Senaste körningen: 1116 ställen — yta 18, ute 38, fasad 863, osäker 197.
+Senaste körningen: 1093 ställen — yta 18, ute 38, fasad 863, osäker 174.
+
+**Sidor.** Vet ingen vilken sida av huset serveringen ligger på räknas alla
+gatusidor inom 12 m från den närmaste, högst fyra (490 ställen har minst två).
+I `venues.json` ligger bästa gissningen i `seat`/`horizon`/`leaf` och resten i
+`sides`; i appen är allt `venue.sides`. "Sol på en sida" är `moment.part`
+(`day.js`). `treeShade` är snittet av sidorna.
+
+**Registret i appen.** Tillstånd kopplas till OSM-ställen på namn och adress
+(`matchByAddress`) eller avstånd (`sameAs`). Ingen träff betyder "inget
+serveringstillstånd hittat", aldrig "nej": 6 av 29 ställen utan träff hade
+alkohol enligt Fredriks taggning. `indoorPermit` = tillståndet gäller inte ute.
 
 `treeShade` är hur stor del av sommarsolen (kl 10–21) som går genom en
 trädkrona, 20–100 %. Från 50 % står det "mycket lövskugga" på kortet och
@@ -162,8 +171,8 @@ mittpunkten flyttas (beslut 2026-12-28).
 ## Prestanda
 
 Sol/skugga räknas vid databygget, inte i webbläsaren. Appen slår bara upp i
-horisontprofilen: ett steg på tidsreglaget 0,7 ms, byte av dag cirka 6 ms
-(utvecklingscontainern). Lägg inte tung geometri i webbläsaren. Bara synliga
+horisontprofilen: ett steg på tidsreglaget cirka 2 ms, byte av dag cirka 20 ms
+med kort och karta (utvecklingscontainern). Lägg inte tung geometri i webbläsaren. Bara synliga
 kort har DOM (24 åt gången); `card.update()` ska vara billig.
 
 ## Firebase (delad data)
@@ -171,7 +180,8 @@ kort har DOM (24 åt gången); `card.update()` ska vara billig.
 - Projekt: `uteservering-040-sol`, Realtime Database (INTE Firestore —
   Firestore-API:t är avstängt). Config i `src/firebase-config.js` (publika
   identifierare, inte hemligheter).
-- Noder: `/votes` (append-only tumme upp/ner, ej läsbar utifrån) och
+- Noder: `/votes` (append-only tumme upp/ner, ej läsbar utifrån; status `part`
+  = sol på en del av sidorna, tumme upp betyder då sol) och
   `/tagging` (delad taggningslista, läs- och skrivbar utan inloggning).
 - **Reglerna i `database.rules.json` måste publiceras manuellt** av
   kontoägaren: Firebase Console → Build → Realtime Database → fliken "Rules"
@@ -216,8 +226,9 @@ en vän. Kryssläget synkas live via Firebase `/tagging`.
 
 ## Kända begränsningar / att göra
 
-- Sittplatsen är oftast gissad. Mot 13 inritade ytor är nya metoden inte
-  bevisat bättre än den gamla (78,5 % mot 78,0 %), se fas 7.
+- Sittplatsen är oftast gissad. Mot 13 inritade ytor är en enda gissad sida
+  inte bevisat bättre än den gamla metoden (78,5 % mot 78,0 %). När alla sidor
+  är överens stämmer det i 84,8 %, se fas 7.
 - Träd ger bara en varning, inte ändrade soltider: höjden är uppskattad ur
   kronans bredd och sittplatsen gissad. Ungefär 60 % av den beräknade
   lövskuggan får inget klockslag. Inte kontrollerat på plats.
@@ -238,6 +249,9 @@ Git-taggen `v1-classic-design` är en ögonblicksbild av den tidigare, svalare
 designen (före sommarträdgårds-omdesignen) om man vill jämföra/återgå.
 
 ## Arbetssätt som fungerat bra
+
+**Föreslå inget som kräver att Fredrik taggar ställe för ställe i OSM.** Han
+fastnade där. Hämta hellre ur register, laserdata och liknande.
 
 Fredrik vill att man bygger på och redirectar vid behov, verifierar i
 webbläsaren och är ärlig om vad som testats kontra inte.
