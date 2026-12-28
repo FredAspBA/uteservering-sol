@@ -198,8 +198,9 @@ h1 {
   margin-left: 0;
 }
 
-/* På en telefon öppnar hela fältet väljaren, så ikonen tar bara plats. */
-@media (pointer: coarse) {
+/* På en telefon öppnar hela fältet väljaren, så ikonen tar bara plats. I ett
+   smalt datorfönster får den inte plats bredvid årtalet. */
+@media (pointer: coarse), (max-width: 480px) {
   #date-input::-webkit-calendar-picker-indicator {
     display: none;
   }

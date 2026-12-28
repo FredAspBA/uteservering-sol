@@ -2,8 +2,8 @@
 
 Visar vilka uteserveringar i Malmö som har sol, vid valfri tid och dag, och
 hur länge den stannar, med hänsyn till skuggor från byggnaderna runt omkring.
-1115 ställen i centrala Malmö, Västra hamnen, Kirseberg, Limhamn, Slottsstaden, Fridhem, Erikslust,
-Fågelbacken, Nobel och Dalaplan.
+Drygt 1100 ställen i centrala Malmö, Västra hamnen, Kirseberg, Limhamn,
+Slottsstaden, Fridhem, Erikslust, Fågelbacken, Nobel och Dalaplan.
 
 **Live:** https://fredaspba.github.io/uteservering-sol/
 
