@@ -174,7 +174,10 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * the whole month's run over one dropped connection.
  */
 async function downloadSwedenExtract(destPath) {
-  const attempts = 3;
+  // Patient on purpose: on 2026-12-28 Geofabrik refused every connection for
+  // the 20 s that three quick attempts took, and that cost the whole run.
+  const waits = [30, 120, 300]; // seconds before attempt 2, 3 and 4
+  const attempts = waits.length + 1;
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
       console.log(`Downloading Sweden extract from ${SWEDEN_PBF_URL} (~775 MB, attempt ${attempt}/${attempts})...`);
@@ -184,9 +187,11 @@ async function downloadSwedenExtract(destPath) {
       console.log(`  -> saved to ${destPath}`);
       return;
     } catch (err) {
-      if (attempt === attempts) throw new Error(`Geofabrik download failed after ${attempts} attempts: ${err.message}`);
-      console.warn(`  download attempt ${attempt} failed (${err.message}), retrying in 10s...`);
-      await sleep(10000);
+      const why = [err.message, err.cause?.code ?? err.cause?.message].filter(Boolean).join(", ");
+      if (attempt === attempts) throw new Error(`Geofabrik download failed after ${attempts} attempts: ${why}`);
+      const wait = waits[attempt - 1];
+      console.warn(`  download attempt ${attempt} failed (${why}), retrying in ${wait}s...`);
+      await sleep(wait * 1000);
     }
   }
 }
