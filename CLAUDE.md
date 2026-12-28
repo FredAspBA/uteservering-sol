@@ -46,7 +46,8 @@ Prioriterat överst. Bocka av / ta bort rader när de är gjorda.
       huvudtrådens längsta obrutna bit **2,6 ms**. En worker skulle flytta
       ~60 ms totalt, mot en ny workerfil, omskriven `dataLoad.js` och
       async-rippel genom `computeOne`/`computeTimeline`. Bygg den bara om en
-      riktig mätning på en riktig telefon visar att det behövs.
+      riktig mätning på en riktig telefon visar att det behövs. Uppmätt i
+      Chromium 2026-12-28: noll blockerande uppgifter >50 ms vid laddning.
 - [ ] **Löpande:** verifiera att "Dölj i appen" / "Uteservering: Nej" fortsatt
       döljer rätt ställen när listan växer, och håll `data/geocode-cache.json`
       med (ny geokodning sker bara för nya dubblettfilialer).
@@ -222,13 +223,22 @@ Detaljer:
 ## Prestanda (viktigt — lätt att råka regressa)
 
 Med ~940 terrasser och ~25 000 byggnader måste allt tungt undvikas i
-hot-path. Nuvarande läge (uppmätt i Node mot riktig data 2026-12-27/28,
-INTE en mätt sidladdning — ingen browser fanns att mäta i): `JSON.parse` av
-byggnaderna ~44 ms, `prepareBuildings` ~31 ms varmt, `findHomeBuilding`
-×1200 ~7 ms, full omberäkning ×1200 ~24 ms. Den tidigare siffran "kall
-laddning ~8,6 s" stod här utan dokumenterad mätmetod och stämmer inte med
-något som gått att mäta; nedladdningen av `buildings.geojson` (1,08 MB
-gzip) dominerar numera. Nycklar i `src/shadow.js`:
+hot-path. **Uppmätt i Chromium 2026-12-28** (Playwright, se Verifiering
+nedan), mot den lokala servern:
+
+| Steg | Tid |
+|------|-----|
+| Hämta `buildings.geojson` (7,3 MB okomprimerat, localhost) | ~169 ms |
+| `JSON.parse` — går INTE att chunka | ~35 ms |
+| `prepareBuildings` synkront | ~22 ms |
+| `prepareBuildingsChunked` (det som körs) | ~19 ms, längsta bit 3,0 ms |
+| `findHomeBuilding` ×943 | ~4 ms |
+| Tid till första kortet i listan | ~408 ms |
+| Blockerande uppgifter >50 ms | **inga**, varken vid laddning eller omberäkning |
+
+Den tidigare siffran "kall laddning ~8,6 s" stod här utan dokumenterad
+mätmetod och stämmer inte med något mätbart. Nedladdningen dominerar numera
+(1,08 MB gzip över nätet). Nycklar i `src/shadow.js`:
 - Spatialt rutnätsindex, cellstorlek `GRID_CELL_DEG = 0.001` (~100 m). Större
   celler = fler kandidatbyggnader per stråle = mycket långsammare.
 - Byggnader bufras i fetch-scriptet, inte i browsern.
@@ -240,11 +250,17 @@ gzip) dominerar numera. Nycklar i `src/shadow.js`:
 - `src/app.js` kör omberäkning i CHUNK_SIZE-bitar med `await` mellan, så
   huvudtråden inte fryser.
 - `src/dataLoad.js` gör samma sak vid laddning, via
-  `prepareBuildingsChunked()` och `TERRACE_CHUNK_SIZE`. Längsta obrutna bit
-  därmed 2,6 ms i stället för ett block på ~31–50 ms. Den synkrona
-  `prepareBuildings()` finns kvar (scripts och tester använder den) och delar
-  implementation med den chunkade via generatorn `prepareBuildingsSteps()` —
-  ändra i generatorn, inte i drivrutinerna, så kan de inte divergera.
+  `prepareBuildingsChunked()`. Längsta obrutna bit 3,0 ms i stället för ett
+  block på ~22 ms (~109 ms på en telefon fem gånger långsammare, alltså en
+  lång uppgift). Den synkrona `prepareBuildings()` finns kvar (scripts
+  använder den) och delar implementation med den chunkade via generatorn
+  `prepareBuildingsSteps()` — ändra i generatorn, inte i drivrutinerna, så
+  kan de inte divergera.
+- `PREPARE_CHUNK_SIZE` är 5000 och är UPPMÄTT, inte gissat — tabellen står i
+  `shadow.js`. Varje yield kostar ~1,4 ms i en riktig browser, så för små
+  bitar är dyrt: 2500 mätte 39 ms totalt mot 19 ms för 5000, utan att ge
+  kortare bitar. Terrassloopen i `dataLoad.js` är medvetet INTE chunkad (4 ms
+  arbete, fem yields hade kostat mer än de sparat).
 - Yield-funktionen bor i `src/yieldToBrowser.js` (MessageChannel, inte
   setTimeout — se den filens kommentar innan du byter).
 - Ingen Web Worker än, och den är inte längre prioriterad. Se Att göra
@@ -327,7 +343,17 @@ designen (före sommarträdgårds-omdesignen) om man vill jämföra/återgå.
 ## Arbetssätt som fungerat bra
 
 Fredrik vill att man bygger på och redirectar vid behov, verifierar i
-webbläsaren (via preview/Chrome-verktygen) och är ärlig om vad som testats
-kontra inte. Testa gärna i en NY flik om en flik blivit seg (händer efter
+webbläsaren och är ärlig om vad som testats kontra inte.
+
+**Molnsessioner HAR en webbläsare.** Chromium och Playwright är
+förinstallerade (`createRequire(import.meta.url)("playwright")` — vanlig
+ESM-`import` hittar den inte från scratchpad). Kör `node
+scripts/static-server.js` i bakgrunden och gå mot `http://localhost:5500`.
+Två förbehåll: `cdn.jsdelivr.net` är blockerad, så SunCalc måste serveras
+lokalt via `page.route()` (hämta den riktiga med `npm install --no-save
+suncalc@1.9.0`), och Firebase/SMHI/Google Fonts går inte att nå — appen
+degraderar med varningar, vilket är väntat och inte ett fel. Mät
+blockerande uppgifter med en `PerformanceObserver` på `longtask`, installerad
+via `page.addInitScript()` så den hinner före sidans egna skript. Testa gärna i en NY flik om en flik blivit seg (händer efter
 många tunga sidladdningar i samma session). Skärmbilder kan ibland timeouta
 i testmiljön — DOM-frågor via javascript_tool är då pålitligare.

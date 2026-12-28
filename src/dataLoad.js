@@ -10,8 +10,6 @@ import { yieldToBrowser } from "./yieldToBrowser.js";
  *   terraces: [{ id, name, point (turf Point feature), homeBuilding }]
  *   buildings: output of prepareBuildings() (a spatial-grid-indexed building list)
  */
-const TERRACE_CHUNK_SIZE = 200;
-
 export async function loadData() {
   const [terracesGeojson, buildingsGeojson, unverifiedGeojson] = await Promise.all([
     fetch("data/terraces.geojson").then((r) => {
@@ -40,14 +38,15 @@ export async function loadData() {
     onYield: yieldToBrowser,
   });
 
-  // Samma skäl här. findHomeBuilding() för 1 200 terrasser mäter bara ~7 ms,
-  // men det ligger i samma obrutna sträcka som byggnadsförberedelsen ovan,
-  // så det kostar nästan ingenting att dela upp även den. Chunken är stor
-  // (200 av 1 200 = fem yields) just för att arbetet är litet.
+  // Terrassloopen är MEDVETET inte chunkad. Den mäter ~4 ms i Chromium för
+  // alla 1 200 (toRepresentativePoint + findHomeBuilding), alltså ~20 ms på
+  // en telefon som är fem gånger långsammare — långt under de 50 ms som
+  // räknas som en lång uppgift. En chunkning här kostade fem yields à
+  // ~1,4 ms för att dela upp 4 ms arbete, vilket är mer overhead än nytta.
+  // Chunka den om terrasserna mångdubblas, inte annars.
   const terraceFeatures = [...terracesGeojson.features, ...unverifiedGeojson.features];
   const terraces = [];
   for (let i = 0; i < terraceFeatures.length; i++) {
-    if (i > 0 && i % TERRACE_CHUNK_SIZE === 0) await yieldToBrowser();
     const feature = terraceFeatures[i];
     const point = toRepresentativePoint(feature);
     if (!point) continue;

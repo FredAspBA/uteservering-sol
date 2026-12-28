@@ -38,11 +38,23 @@ const EMPTY_BUILDING_SET = new Set();
 const GRID_CELL_DEG = 0.001;
 
 // Hur många byggnader som hinner behandlas mellan två yields i den chunkade
-// laddningsvägen (se prepareBuildingsChunked()). ~2500 ger bitar på drygt en
-// millisekund på en stationär dator och ~6 ms på en telefon som är fem gånger
-// långsammare — kort nog att inte märkas, långt nog att de ~30 turerna genom
-// händelsekön inte blir en kostnad i sig.
-const PREPARE_CHUNK_SIZE = 2500;
+// laddningsvägen (se prepareBuildingsChunked()).
+//
+// Uppmätt i Chromium mot de riktiga 25 281 byggnaderna, median av fem
+// körningar med varm JIT. "Telefon" = längsta biten gånger fem:
+//
+//   bitstorlek   totaltid   yields   längsta bit   telefon
+//   synkront        22 ms        0       21,7 ms    109 ms  <- lång uppgift
+//   2500            39 ms       40        2,6 ms     13 ms
+//   5000            19 ms       20        3,0 ms     15 ms
+//   10000           19 ms        8        4,8 ms     24 ms
+//   20000           19 ms        4        6,3 ms     32 ms
+//
+// Varje yield kostar ~1,4 ms i en riktig browser (tur genom händelsekön),
+// vilket är varför 2500 kostar 20 ms extra utan att ge kortare bitar än
+// 5000. Över 5000 börjar bitarna växa utan att något vinns. Gå inte under
+// 5000 — 1000 mätte 152 ms totalt, nästan allt yield-overhead.
+const PREPARE_CHUNK_SIZE = 5000;
 
 /** Kör en stegvis generator i ett svep, utan att släppa ifrån sig kontrollen. */
 function drain(iterator) {
