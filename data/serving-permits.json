@@ -1194,8 +1194,8 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": "node/578393372",
-    "matchConfidence": "weak",
+    "matchedOsmId": null,
+    "matchConfidence": null,
     "resolvesUnknownAlcohol": false
   },
   {
@@ -7865,9 +7865,9 @@
       "12:00—22:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": null,
-    "matchConfidence": null,
-    "resolvesUnknownAlcohol": false
+    "matchedOsmId": "node/9505901457",
+    "matchConfidence": "similar",
+    "resolvesUnknownAlcohol": true
   },
   {
     "registerId": "346",
@@ -9345,8 +9345,8 @@
       "11:00—01:00"
     ],
     "hasAlcoholPermit": true,
-    "matchedOsmId": "node/772486928",
-    "matchConfidence": "similar",
+    "matchedOsmId": "node/1677336061",
+    "matchConfidence": "weak",
     "resolvesUnknownAlcohol": true
   },
   {

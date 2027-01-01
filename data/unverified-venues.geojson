@@ -1628,24 +1628,6 @@
     },
     {
       "type": "Feature",
-      "id": "malmo-register/2606",
-      "properties": {
-        "name": "Sabaidee Thairestaurang",
-        "alcohol": "yes",
-        "verified": false,
-        "registerId": "2606",
-        "registerAddress": "Stora Varvsgatan  24"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          12.9807761,
-          55.6099417
-        ]
-      }
-    },
-    {
-      "type": "Feature",
       "id": "malmo-register/346",
       "properties": {
         "name": "Saigon Street",
